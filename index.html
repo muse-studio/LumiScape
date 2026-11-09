@@ -14,6 +14,7 @@
     #mainArea {
      flex: 1;
      display: flex;
+     min-height: 0;
     }
     #scene {
      flex: 1;
@@ -21,9 +22,13 @@
      position: relative;
     }
     #ui {
-     width: 300px;
+     width: 360px;
      background: #eee;
      padding: 10px;
+     box-sizing: border-box;
+     min-height: 0;
+     overflow-y: auto;
+     overflow-x: hidden;
     }
     #timeline {
      height: 300px;
@@ -138,24 +143,55 @@
      display: none;
     }
     .waveformCanvas {
-     position: absolute;
-     left: 0;
-     top: 8px;
-     height: 55px;
-     z-index: 1;
-     pointer-events: none;
-     opacity: 0.85;
+      position: absolute;
+      left: 0;
+      top: 8px;
+      height: 55px;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.85;
     }
+
     .keyframe {
-     position: absolute;
-     width: 12px;
-     height: 12px;
-     background: orange;
-     border-radius: 50%;
-     top: 20px;
-     transform: translateX(-50%);
-     cursor: pointer;
-     z-index: 5;
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: orange;
+      border-radius: 50%;
+      top: 20px;
+      transform: translateX(-50%);
+      cursor: grab;
+      z-index: 5;
+      touch-action: none;
+    }
+
+    .keyframe:active {
+      cursor: grabbing;
+    }
+    /* 演出が続く時間を表す線 */
+    .effectDurationLine {
+      position: absolute;
+      height: 10px;
+      background: rgba(255, 190, 0, 0.65);
+      border-top: 2px solid #ffcc33;
+      border-bottom: 2px solid #ffcc33;
+      box-sizing: border-box;
+      border-radius: 5px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    /* 演出終了位置の● */
+    .effectEndPoint {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffbf00;
+      border: 2px solid white;
+      box-sizing: border-box;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 4;
     }
     .selectedKeyframe {
      outline: 2px solid yellow;
@@ -366,6 +402,147 @@
      font-size: 16px;
      cursor: pointer;
     }
+    .lightingModeRow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 28px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switchSlider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #aaa;
+      border-radius: 28px;
+      transition: 0.25s;
+    }
+
+    .switchSlider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.25s;
+    }
+
+    .switch input:checked + .switchSlider {
+      background: #35d05b;
+    }
+
+    .switch input:checked + .switchSlider::before {
+      transform: translateX(24px);
+    }
+    /*点滅設定のレイアウト
+    /* 点滅ON/OFFと点滅時間 */
+    .blinkTopRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    /* 点滅スイッチの余白 */
+    .blinkTopRow .lightingModeRow {
+      margin: 5px 0;
+    }
+    /* 点滅時間 */
+    .blinkDurationRow {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .blinkDurationRow input {
+      width: 55px;
+      height: 28px;
+      box-sizing: border-box;
+    }
+    /* 点滅速度のエリア */
+    .blinkSpeedArea {
+      margin-top: 8px;
+      margin-bottom: 5px;
+    }
+    /* スライダーと数値 */
+    .blinkSpeedRow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 5px;
+    }
+    .blinkSpeedRow input[type="range"] {
+      width: 190px;
+      max-width: 100%;
+    }
+    .blinkSpeedRow span {
+      white-space: nowrap;
+    }
+    /*ムービングライト方向ボタン*/
+    .movingDirectionButtons {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+    .movingDirectionButtons button {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 0;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .brightnessArea {
+      margin: 12px 0;
+    }
+    .brightnessRow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    #brightnessSlider {
+      flex: 1;
+      min-width: 0;
+    }
+    #brightnessValue {
+      width: 45px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    /*操作パネルの照明スイッチ*/
+    .mainLightingSwitches {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin: 15px 0;
+    }
+    .mainLightingSwitches .lightingModeRow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      border: none;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -384,9 +561,34 @@
       <!-- 最初のメニュー -->
       <div id="mainMenuUI">
         <h3>操作パネル</h3>
-        <button onclick="toggleLight()">
-          環境光 ON/OFF
-        </button>
+        <!-- 環境光・照明効果 -->
+        <div class="mainLightingSwitches">
+          <!-- 環境光 -->
+          <div class="lightingModeRow">
+            <span>環境光</span>
+            <label class="switch">
+              <input
+                type="checkbox"
+                id="ambientLightSwitch"
+                onchange="toggleLight()"
+                checked
+              >
+              <span class="switchSlider"></span>
+            </label>
+          </div>
+          <!-- 照明効果 -->
+          <div class="lightingModeRow">
+            <span>照明効果</span>
+            <label class="switch">
+              <input
+                type="checkbox"
+                id="realisticLightingSwitch"
+                onchange="toggleRealLighting(this.checked)"
+              >
+              <span class="switchSlider"></span>
+            </label>
+          </div>
+        </div>
         <hr>
         <button
           class="menuButton"
@@ -511,11 +713,17 @@
            onclick="closePlateUI()"
           >←</button>
           <div class="plateHeaderTitle">プレート設定</div>
-          <button
-           id="platePowerButton"
-           class="platePowerButton active"
-           onclick="togglePlatePowerUI()"
-          >ON</button>
+          <div class="lightingModeRow">
+            <span>プレート制限</span>
+            <label class="switch">
+              <input
+                type="checkbox"
+                id="platePowerSwitch"
+                onchange="togglePlatePowerUI(this.checked)"
+              >
+              <span class="switchSlider"></span>
+            </label>
+          </div>
         </div>
         <!-- 選択状態 -->
         <div class="plateStatus">
@@ -634,21 +842,97 @@
         value="#ffff00"
       >
       <hr>
-      <label>電源</label>
-      <button
-        id="powerButton"
-        onclick="toggleTapeLight()"
-      >OFF</button>
+      <div class="lightingModeRow">
+        <span>電源</span>
+
+        <label class="switch">
+          <input
+            type="checkbox"
+            id="powerSwitch"
+            onchange="toggleTapeLight()"
+          >
+          <span class="switchSlider"></span>
+        </label>
+      </div>
+      <hr>
+      <div class="brightnessArea">
+        <label for="brightnessSlider">明るさ</label>
+
+        <div class="brightnessRow">
+          <span>0</span>
+
+          <input
+            type="range"
+            id="brightnessSlider"
+            min="0"
+            max="100"
+            step="1"
+            value="50"
+            oninput="updateBrightness(this.value)"
+          >
+
+          <span>100</span>
+
+          <span id="brightnessValue">50%</span>
+        </div>
+      </div>
+      <hr>
+      <!-- 点滅設定 -->
+      <div id="blinkUI">
+        <!-- 点滅ON/OFFと点滅時間を横並び -->
+        <div class="blinkTopRow">
+          <div class="lightingModeRow">
+            <span>点滅</span>
+            <label class="switch">
+              <input
+                type="checkbox"
+                id="blinkSwitch"
+                onchange="toggleBlink()"
+              >
+              <span class="switchSlider"></span>
+            </label>
+          </div>
+          <div class="blinkDurationRow">
+            <label for="blinkDurationInput">点滅時間</label>
+            <input
+              type="number"
+              id="blinkDurationInput"
+              min="0.1"
+              step="0.1"
+              value="3.0"
+              oninput="updateBlinkDuration(this.value)"
+            >
+            <span>秒</span>
+          </div>
+        </div>
+        <!-- 点滅速度 -->
+        <div class="blinkSpeedArea">
+          <label for="blinkSpeedSlider">点滅速度</label>
+          <div class="blinkSpeedRow">
+            <input
+              type="range"
+              id="blinkSpeedSlider"
+              min="0.01"
+              max="2.0"
+              step="0.01"
+              value="0.5"
+              oninput="updateBlinkSpeed(this.value)"
+            >
+            <span id="blinkSpeedValue">0.5秒</span>
+          </div>
+        </div>
+      </div>
       <hr>
       <!-- テープライト選択時のUI -->
       <div id="tapeLightUI" style="display:none;">
         <label>向き</label>
         <br>
-        <button onclick="setTapeDirection('left')">← 左</button>
-        <button onclick="setTapeDirection('front')">前</button>
-        <button onclick="setTapeDirection('right')">右 →</button>
-        <button onclick="setTapeDirection('back')">後</button>
-        <br><br>
+        <div class="movingDirectionButtons">
+          <button onclick="setMovingDirection('left')">左</button>
+          <button onclick="setMovingDirection('front')">前</button>
+          <button onclick="setMovingDirection('right')">右</button>
+          <button onclick="setMovingDirection('back')">後</button>
+        </div><br>
         <input
          type="range"
          id="rotationSlider"
@@ -785,9 +1069,12 @@
 
 <script>
 function onWindowResize() {
-  camera.aspect =(window.innerWidth-300)/(window.innerHeight-300);
+  const sceneArea = document.getElementById("scene");
+  const width = sceneArea.clientWidth;
+  const height = sceneArea.clientHeight;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth-300,window.innerHeight-300);
+  renderer.setSize(width, height);
 }
 
 let scene,camera,renderer;
@@ -796,6 +1083,7 @@ let isPlaying=false;
 let light,sphere;
 let lightOn=true;
 let objects=[];
+let realisticLightingEnabled = false;
 let selectedObject=null;
 let selectedKeyframe = null;
 let draggingKeyframe = null;
@@ -805,6 +1093,22 @@ let raycaster=new THREE.Raycaster();
 let mouse=new THREE.Vector2();
 let isDragging=false;
 let movingLightCount = 0;
+// ムービングライトの名前から実機番号を取得
+function getDMXLightNumber(obj) {
+  if (!obj) return null;
+  if (obj.userData.type !== "ムービングライト") {
+    return null;
+  }
+  const name = obj.userData.name || "";
+  const match = name.match(/^ムービングライト(\d+)$/);
+  if (!match) return null;
+  const number = Number(match[1]);
+  // 今回は実機1〜4台目に対応
+  if (number < 1 || number > 4) {
+    return null;
+  }
+  return number;
+}
 let tapeLightCount=0;
 let isDraggingKeyframe = false;
 let movedKeyframe = false;
@@ -831,8 +1135,10 @@ let planeMode = false; // プレーン選択モードかどうか
 let wallBlocks = [];   // 表示するブロック
 let selectedBlocks = []; // 選択されたブロック
 let currentPlaneWall = "front"; // 今設定している壁
+let platePowerOn = false;// プレートの移動制限（初期状態はOFF）
 
-
+// 前回の描画時刻
+let lastAnimationTime = performance.now();
 init();
 loadProject();
 createTimelineRuler();
@@ -843,11 +1149,16 @@ animate();
 function init() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a1a2e);
-  camera = new THREE.PerspectiveCamera(75,(window.innerWidth-300)/(window.innerHeight-300),0.1,1000);
+  const sceneArea = document.getElementById("scene");
+  camera = new THREE.PerspectiveCamera(
+    75,sceneArea.clientWidth / sceneArea.clientHeight,0.1,1000
+  );
   camera.position.set(3, 3, 5);
   camera.lookAt(0, 0, 0);
   renderer = new THREE.WebGLRenderer();
-  renderer.setSize(window.innerWidth - 300, window.innerHeight-300);
+  renderer.setSize(
+    sceneArea.clientWidth,sceneArea.clientHeight
+  );
   document.getElementById("scene").appendChild(renderer.domElement);
   // 環境光
   const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
@@ -929,12 +1240,16 @@ function init() {
 // 描画
 function animate() {
   requestAnimationFrame(animate);
+  // 実際の経過時間を取得
+  const now = performance.now();
+  const deltaTime = (now - lastAnimationTime) / 1000;
+  lastAnimationTime = now;
   // 再生中
   if (isPlaying) {
     if (audio.src) {
       currentTime = audio.currentTime;
     } else {
-      currentTime += 0.016;
+      currentTime += deltaTime;
     }
     if (currentTime >= timelineDuration) {
       if (isLoop) {
@@ -977,6 +1292,7 @@ function animate() {
     keyframeArea.scrollLeft = scrollX;
   }
   applyKeyframes();
+  syncTimelineDMX();
   renderer.render(scene, camera);
 }
 
@@ -1238,6 +1554,51 @@ function createTrackLine(trackIndex) {
     .appendChild(line);
 }
 
+// 演出時間の線と終了●を表示
+function redrawEffectDurationLines() {
+  const inner = document.getElementById("keyframeInner");
+  // 古い線と終了●を消す
+  inner.querySelectorAll(".effectDurationLine, .effectEndPoint"
+  ).forEach(element => element.remove());
+  // すべての開始●を確認
+  document.querySelectorAll(".keyframe").forEach(keyframe => {
+    // 演出の種類と時間を取得
+    const effectType = keyframe.dataset.effectType;
+    const duration = Number(keyframe.dataset.effectDuration);
+    // 演出が設定されていなければ何もしない
+    if (!effectType || !Number.isFinite(duration) || duration <= 0) {
+      return;
+    }
+    // 開始時刻
+    const startTime = Number(keyframe.dataset.time);
+    if (!Number.isFinite(startTime)) return;
+    // タイムラインの終了時刻を超えないようにする
+    const endTime = Math.min(
+      startTime + duration,timelineDuration
+    );
+    const startX = startTime * pixelsPerSecond;
+    const endX = endTime * pixelsPerSecond;
+    // 開始●の縦位置
+    const top = parseFloat(keyframe.style.top);
+    if (!Number.isFinite(top)) return;
+    // ===== 区間線 =====
+    const line = document.createElement("div");
+    line.className = "effectDurationLine";
+    line.style.left = startX + "px";
+    line.style.top = (top + 1) + "px";
+    line.style.width = Math.max(0, endX - startX) + "px";
+    // ===== 終了● =====
+    const endPoint = document.createElement("div");
+    endPoint.className = "effectEndPoint";
+    endPoint.style.left = endX + "px";
+    endPoint.style.top = top + "px";
+    endPoint.title ="演出終了：" + endTime.toFixed(1) + "秒";
+    // 表示
+    inner.appendChild(line);
+    inner.appendChild(endPoint);
+  });
+}
+
 function redrawTimelineTracks() {
   // ラベルを全部消す
   document
@@ -1258,6 +1619,7 @@ function redrawTimelineTracks() {
     createWaveformCanvas(index);
   });
   updateTimelineHeight();
+  redrawEffectDurationLines();
 }
 
 function createWaveformCanvas(trackIndex){
@@ -1298,7 +1660,11 @@ function addKeyframe(event) {
   keyframe.dataset.time =time;
   // 色保存
   keyframe.dataset.color =selectedObject.userData.lightColor;
-  keyframe.dataset.isOn =selectedObject.userData.isOn;
+  // 点滅設定
+  keyframe.dataset.isOn = "false";
+  keyframe.dataset.blink = "false";
+  keyframe.dataset.blinkSpeed = "0.5";  //点滅
+  keyframe.dataset.blinkDuration = "3.0";  //点滅時間
   if (selectedObject.userData.type === "テープライト") {
     keyframe.dataset.rotation =selectedObject.rotation.y;
   }
@@ -1364,11 +1730,19 @@ function createCopiedKeyframe() {
     keyframe.dataset.tilt = copiedKeyframeData.tilt;
   }
   keyframe.dataset.target = selectedObject.userData.name;
+  // ★追加：演出情報もコピー
+  if (copiedKeyframeData.effectType) {
+    keyframe.dataset.effectType = copiedKeyframeData.effectType;
+    keyframe.dataset.effectDuration = copiedKeyframeData.effectDuration;
+  }
   keyframe.style.background = copiedKeyframeData.color;
   keyframe.title = pasteTime.toFixed(1) + "s";
   document.getElementById("keyframeInner").appendChild(keyframe);
   // ここが重要：貼り付けた●にもドラッグ処理を付ける
   keyframe.addEventListener("mousedown", function(event) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
     draggingKeyframe = keyframe;
     movedKeyframe = false;
     if (selectedKeyframe) {
@@ -1389,6 +1763,7 @@ function createCopiedKeyframe() {
   selectedKeyframe = keyframe;
   keyframe.classList.add("selectedKeyframe");
   updateSelectedKeyframeUI();
+  redrawEffectDurationLines();
 }
 
 // UI操作
@@ -1439,7 +1814,10 @@ function turnOffAllLights() {
     }
   });
   sendHuePower(false);
-  sendColorToRealLight(0, 0, 0, 0, 0);
+  objects.forEach(obj => {
+    updateRealLighting(obj);
+  });
+  stopTimelineDMX();
 }
 
 function stopTimeline() {
@@ -1464,7 +1842,7 @@ function stopTimeline() {
   // 実機Hueを消灯
   sendHuePower(false);
   // 実機DMXムービングライトを消灯
-  sendColorToRealLight(0, 0, 0, 0, 0);
+  stopTimelineDMX();
   // 連続送信防止リセット
   lastHueSentKeyframe = null;
 }
@@ -1574,6 +1952,21 @@ function addMovingLight(place = "floor", wallSide = null) {
       opacity: 0.4
     })
   );
+  // 実際に周囲を照らすSpotLight
+  const realLight = new THREE.SpotLight(
+    0x00ccff,0,30,Math.PI / 8,0.4,1.5
+  );
+  realLight.position.set(0, 0, 0);
+  headGroup.add(realLight);
+  // 光が向かう先
+  const lightTarget = new THREE.Object3D();
+  lightTarget.position.set(0, 5, 0);
+  headGroup.add(lightTarget);
+  realLight.target = lightTarget;
+  // 影はOFF
+  realLight.castShadow = false;
+  // 保存
+  movingLight.userData.realLight = realLight;
   beam.geometry.translate(0, -2.5, 0);
   beam.position.y = -0.02;
   beam.position.z = 0;
@@ -1660,6 +2053,7 @@ function addMovingLight(place = "floor", wallSide = null) {
     "ムービングライト" + movingLightCount;
   movingLight.userData.isOn = false;
   movingLight.userData.lightColor = "#00ccff";
+  movingLight.userData.brightness = 50;
   scene.add(movingLight);
   objects.push(movingLight);
   addTrackLabel(
@@ -1668,6 +2062,8 @@ function addMovingLight(place = "floor", wallSide = null) {
   );
   updateTimelineHeight();
   redrawTimelineTracks();
+  updateRealLighting(movingLight);
+  return movingLight;
 }
 
 function updateMovingTiltSlider(value) {
@@ -1681,6 +2077,7 @@ function updateMovingTiltSlider(value) {
   }
   document.getElementById("movingTiltValue").value =
     Math.round(degree);
+  sendMovingPositionToDMX();
 }
 
 function updateMovingTiltUI() {
@@ -1735,6 +2132,22 @@ function addTapeLight() {
   glow.visible = false;
   tapeGroup.add(glow);
   tapeGroup.add(lightSurface);
+  // 周囲を照らすPointLight
+  const realLight1 = new THREE.PointLight(
+    0xff00ff, 0, 6, 2
+  );
+  realLight1.position.set(-0.7, 0.25, 0.2);
+  realLight1.castShadow = false;
+  tapeGroup.add(realLight1);
+  const realLight2 = new THREE.PointLight(0xff00ff, 0, 6, 2);
+  realLight2.position.set(0.7, 0.25, 0.2);
+  realLight2.castShadow = false;
+  tapeGroup.add(realLight2);
+  // 2つの光源を保存
+  tapeGroup.userData.realLights = [
+    realLight1,
+    realLight2
+  ];
   // 位置
   tapeGroup.position.set(Math.random() * 4 - 2,0.5,Math.random() * 4 - 2);
   // 情報保存
@@ -1748,11 +2161,14 @@ function addTapeLight() {
   // 発光面保存
   tapeGroup.userData.lightSurface =lightSurface;
   tapeGroup.userData.glow = glow;
+  tapeGroup.userData.brightness = 50;
   // シーン追加
   scene.add(tapeGroup);
   objects.push(tapeGroup);
   addTrackLabel(tapeGroup.userData.name, objects.length - 1);
   redrawTimelineTracks();
+  updateRealLighting(tapeGroup);
+  return tapeGroup;
 }
 
 // マウス操作
@@ -1865,24 +2281,36 @@ function onMouseWheel(event) {
 function onMouseMove(event) {
   // キーフレームをドラッグ中
   if (draggingKeyframe) {
-    const keyframeArea =document.getElementById("keyframeArea");
-    const rect =keyframeArea.getBoundingClientRect();
-    let x =event.clientX -rect.left -150 +keyframeArea.scrollLeft;
-    if (x < 0) {
-      x = 0;
-    }
-    if (x > 3000) {
-      x = 3000;
-    }
-    const oldX =parseFloat(draggingKeyframe.style.left);
+    const keyframeArea = document.getElementById("keyframeArea");
+    const keyframeInner = document.getElementById("keyframeInner");
+
+    const rect = keyframeInner.getBoundingClientRect();
+
+    // マウスの位置をタイムライン内の座標に変換
+    let x = event.clientX - rect.left;
+
+    // 曲の長さに合わせて移動範囲を制限
+    const maxX = timelineDuration * pixelsPerSecond;
+    x = Math.max(0, Math.min(x, maxX));
+
+    const oldX = parseFloat(draggingKeyframe.style.left);
+
     if (Math.abs(x - oldX) > 3) {
       movedKeyframe = true;
     }
-    draggingKeyframe.style.left =x + "px";
-    const time =x / pixelsPerSecond;
-    draggingKeyframe.dataset.time =time;
-    draggingKeyframe.title =time.toFixed(1) + "s";
+
+    // ●の位置を更新
+    draggingKeyframe.style.left = x + "px";
+
+    // 秒数を更新
+    const time = x / pixelsPerSecond;
+    draggingKeyframe.dataset.time = time;
+    draggingKeyframe.title = time.toFixed(1) + "s";
+
+    // 右UIと演出区間を更新
     updateSelectedKeyframeUI();
+    redrawEffectDurationLines();
+
     return;
   }
   // マウスを押していなければ終了
@@ -1998,6 +2426,7 @@ function onMouseMove(event) {
       // 前壁
       if (side === "front") {
         if (
+           platePowerOn &&
           !isInsideSelectedBlock(p,"front")
         ) {
           return;
@@ -2017,6 +2446,7 @@ function onMouseMove(event) {
         side === "left"
       ) {
         if (
+           platePowerOn &&
           !isInsideSelectedBlock(p,"left")
         ) {
           return;
@@ -2041,6 +2471,7 @@ function onMouseMove(event) {
         side === "back"
       ) {
         if (
+           platePowerOn &&
           !isInsideSelectedBlock(
             p,
             "back"
@@ -2071,6 +2502,7 @@ function onMouseMove(event) {
         side === "right"
       ) {
         if (
+           platePowerOn &&
           !isInsideSelectedBlock(
             p,
             "right"
@@ -2105,6 +2537,18 @@ function onMouseMove(event) {
   }
 }
 
+function updateBrightness(value) {
+  if (!selectedObject) return;
+  const brightness = Number(value);
+  // 選択中のライトに保存
+  selectedObject.userData.brightness = brightness;
+  // 右側の数値表示
+  document.getElementById("brightnessValue").textContent =
+    brightness + "%";
+  // 光の見た目を更新
+  updateRealLighting(selectedObject);
+}
+
 function showObjectUI(obj) {
   document.getElementById("defaultUI").style.display = "none";
   document.getElementById("objectUI").style.display = "block";
@@ -2127,9 +2571,15 @@ function showObjectUI(obj) {
   document.getElementById("objectType").textContent ="種類: " + obj.userData.name;
   // 位置更新追加
   updatePositionUI(obj);
-  // 電源ボタン更新
-  const powerButton =document.getElementById("powerButton");
-  powerButton.textContent =obj.userData.isOn ? "ON" : "OFF";
+  // 電源スイッチ更新
+  const powerSwitch =document.getElementById("powerSwitch");
+  powerSwitch.checked = obj.userData.isOn;
+  // 明るさスライダーを更新
+  const brightness = obj.userData.brightness ?? 50;
+  document.getElementById("brightnessSlider").value =
+    brightness;
+  document.getElementById("brightnessValue").textContent =
+    brightness + "%";
   // 向きUI更新
   if (obj.userData.type === "テープライト") {updateRotationUI();}
   if (obj.userData.type === "ムービングライト") {
@@ -2197,6 +2647,23 @@ function showPlateUI() {
   }
 }
 
+// =========================
+// プレート制限ON/OFF
+// =========================
+function togglePlatePowerUI(enabled) {
+
+  platePowerOn = enabled;
+
+  // スイッチの表示を同期
+  const plateSwitch =
+    document.getElementById("platePowerSwitch");
+
+  if (plateSwitch) {
+    plateSwitch.checked = platePowerOn;
+  }
+
+}
+
 // 保存確認画面を開く
 function openSaveDialog() {
   // 最初のメニューを消す
@@ -2219,16 +2686,143 @@ function confirmSave() {
 }
 // プロジェクト保存
 function saveProject() {
+  // ライトの情報を保存
+  const lightsData = objects.map(obj => {
+    const data = {
+      // ライトの種類・名前
+      type: obj.userData.type,name: obj.userData.name,
+      // 設置場所
+      mountType: obj.userData.mountType || "floor",
+      wallSide: obj.userData.wallSide || null,
+      // 位置
+      position: {
+        x: obj.position.x,y: obj.position.y,z: obj.position.z
+      },
+
+      // 本体の回転
+      rotation: {
+        x: obj.rotation.x,
+        y: obj.rotation.y,
+        z: obj.rotation.z
+      },
+
+      // ★ 色
+      lightColor: obj.userData.lightColor,
+      // ★ 電源ON/OFF
+      isOn: obj.userData.isOn,
+      brightness: obj.userData.brightness ?? 50
+
+    };
+
+
+    // =========================
+    // ムービングライトの場合
+    // =========================
+
+    if (obj.userData.type === "ムービングライト") {
+
+      // 横方向
+      data.headRotation =
+        obj.userData.head.rotation.y;
+
+      // 縦方向（TILT）
+      data.tiltRotation =
+        obj.userData.tiltHead.rotation.x;
+
+    }
+
+
+    return data;
+
+  });
+  // 保存するデータ
   const saveData = {
     // 部屋
-    room: {width: roomWidth,depth: roomDepth,height: roomHeight},
+    room: {
+      width: roomWidth,
+      depth: roomDepth,
+      height: roomHeight
+    },
     // タイムライン
-    timeline: {duration: timelineDuration,isLoop: isLoop}
+    timeline: {
+      duration: timelineDuration,
+      isLoop: isLoop
+    },
+    // ライト
+    lights: lightsData
   };
-  localStorage.setItem(
-    "lightingSimulatorSave",JSON.stringify(saveData)
-  );
-  console.log("保存データ",saveData);
+  // ブラウザに保存
+  localStorage.setItem("lightingSimulatorSave",JSON.stringify(saveData));
+  console.log("保存データ", saveData);
+
+}
+
+// =========================
+// 保存したライトの見た目を復元
+// =========================
+
+function restoreLightAppearance(obj) {
+
+  const color = obj.userData.lightColor;
+  const isOn = obj.userData.isOn;
+
+
+  // =========================
+  // テープライト
+  // =========================
+
+  if (obj.userData.type === "テープライト") {
+
+    if (isOn) {
+
+      // 電源ON
+      obj.userData.lightSurface.material.color.set(color);
+
+      obj.userData.glow.material.color.set(color);
+
+      obj.userData.glow.visible = true;
+
+    } else {
+
+      // 電源OFF
+      obj.userData.lightSurface.material.color.set(0x555555);
+
+      obj.userData.glow.visible = false;
+
+    }
+
+  }
+
+
+  // =========================
+  // ムービングライト
+  // =========================
+
+  else if (obj.userData.type === "ムービングライト") {
+
+    if (isOn) {
+
+      // 電源ON
+      obj.userData.cap.material.color.set(color);
+
+      obj.userData.beam.material.color.set(color);
+
+      obj.userData.beam.visible = true;
+
+    } else {
+
+      // 電源OFF
+      obj.userData.cap.material.color.set(0x555555);
+
+      obj.userData.beam.visible = false;
+
+    }
+
+  }
+
+  // 照明効果（SpotLight / PointLight）も更新
+  updateRealLighting(obj);
+
 }
 
 // プロジェクト読み込み
@@ -2236,52 +2830,136 @@ function loadProject() {
   // 保存データを取得
   const savedText =localStorage.getItem("lightingSimulatorSave");
   // 保存データがなければ何もしない
-  if (!savedText) {return;}
-  // 文字列からデータに戻す
-  const saveData =JSON.parse(savedText);
+  if (!savedText) {
+    return;
+  }
+  // 保存データを変換
+  const saveData = JSON.parse(savedText);
   // 部屋サイズを復元
   if (saveData.room) {
-    roomWidth =saveData.room.width;
-    roomDepth =saveData.room.depth;
-    roomHeight =saveData.room.height;
-    // 入力欄の表示も戻す
-    const widthInput =document.getElementById("roomWidthInput");
-    const depthInput =document.getElementById("roomDepthInput");
-    const heightInput =document.getElementById("roomHeightInput");
+    roomWidth = saveData.room.width;
+    roomDepth = saveData.room.depth;
+    roomHeight = saveData.room.height;
+    const widthInput =
+      document.getElementById("roomWidthInput");
+    const depthInput =
+      document.getElementById("roomDepthInput");
+    const heightInput =
+      document.getElementById("roomHeightInput");
     if (widthInput) {widthInput.value = roomWidth;}
     if (depthInput) {depthInput.value = roomDepth;}
     if (heightInput) {heightInput.value = roomHeight;}
-    // 保存したサイズで3Dの部屋を作り直す
+    // 3Dの部屋を作り直す
     createRoom();
   }
   // タイムラインを復元
   if (saveData.timeline) {
-    timelineDuration =saveData.timeline.duration;
-    isLoop =saveData.timeline.isLoop;
+    timelineDuration = saveData.timeline.duration;
+    isLoop = saveData.timeline.isLoop;
   }
-  // ループボタン表示を復元
+  // ループボタンを復元
   const loopButton =document.getElementById("loopButton");
   if (loopButton) {
     if (isLoop) {
-      // ONで保存されていた場合
       loopButton.textContent = "ループON";
       loopButton.classList.add("loopOn");
     } else {
-      // OFFで保存されていた場合
       loopButton.textContent = "ループOFF";
       loopButton.classList.remove("loopOn");
-   }
+    }
   }
-  // 時間入力欄を復元
+  // タイムライン時間を復元
+
   const durationInput =document.getElementById("durationInput");
   if (durationInput) {
-    durationInput.value =Math.ceil(timelineDuration);
+    durationInput.value = Math.ceil(timelineDuration);
   }
-  // タイムスライダーを復元
   const timeSlider =document.getElementById("timeSlider");
-  if (timeSlider) {timeSlider.max =timelineDuration;}
-  // タイムライン目盛りを作り直す
+  if (timeSlider) {
+    timeSlider.max = timelineDuration;
+  }
   createTimelineRuler();
+  // ライトを復元
+  if (Array.isArray(saveData.lights)) {
+    saveData.lights.forEach(savedLight => {
+      let obj = null;
+      // ムービングライトを作成
+      if (savedLight.type === "ムービングライト") {
+        obj = addMovingLight(
+          savedLight.mountType || "floor",
+          savedLight.wallSide || null
+        );
+      }
+      // テープライトを作成
+      else if (savedLight.type === "テープライト") {
+        obj = addTapeLight();
+      }
+      // 作成できなかった場合
+      if (!obj) {
+        return;
+      }
+      // 名前を復元
+      obj.userData.name = savedLight.name;
+      // 位置を復元
+      if (savedLight.position) {
+        obj.position.set(
+          savedLight.position.x,savedLight.position.y,savedLight.position.z
+        );
+      }
+      // 本体の回転を復元
+      // =========================
+      if (savedLight.rotation) {
+        obj.rotation.set(
+          savedLight.rotation.x,savedLight.rotation.y,savedLight.rotation.z
+        );
+      }
+      // 色を復元
+      if (savedLight.lightColor !== undefined) {
+        obj.userData.lightColor =savedLight.lightColor;
+      }
+      // 電源ON/OFFを復元
+      if (savedLight.isOn !== undefined) {
+        obj.userData.isOn =savedLight.isOn === true;
+      }
+      // 明るさを復元
+      obj.userData.brightness =savedLight.brightness ?? 50;
+      // ムービングライトの向きを復元
+      if (savedLight.type === "ムービングライト") {
+        // 横方向
+        if (savedLight.headRotation !== undefined) {
+          obj.userData.head.rotation.y =savedLight.headRotation;
+        }
+        // 縦方向（TILT）
+        if (savedLight.tiltRotation !== undefined) {
+          obj.userData.tiltHead.rotation.x =savedLight.tiltRotation;
+        }
+      }
+      // 設置情報を復元
+      obj.userData.mountType =savedLight.mountType || "floor";
+      obj.userData.wallSide =savedLight.wallSide || null;
+      // 3D画面の見た目を更新
+      restoreLightAppearance(obj);
+    }); // ← ここでライト1台ずつの復元が終了
+    // ライトの番号を復元
+    movingLightCount = 0;
+    tapeLightCount = 0;
+    objects.forEach(obj => {
+      const match =obj.userData.name.match(/\d+/);
+      if (!match) {
+        return;
+      }
+      const number = Number(match[0]);
+      if (obj.userData.type === "ムービングライト") {
+        movingLightCount =Math.max(movingLightCount, number);
+      }
+      if (obj.userData.type === "テープライト") {
+        tapeLightCount =Math.max(tapeLightCount, number);
+      }
+    });
+    // タイムラインのライト名を更新
+    redrawTimelineTracks();
+  }
+
 }
 
 // リセット確認画面を開く
@@ -2586,8 +3264,14 @@ function changeLightColor(event) {
       selectedObject.userData.beam.visible = false;
     }
     const rgb = hexToRgb(color);
-    sendColorToRealLight(rgb.r, rgb.g, rgb.b, 0, 100);
+    const lightNumber = getDMXLightNumber(selectedObject);
+    if (lightNumber !== null) {
+      sendColorToRealLight(
+        rgb.r, rgb.g, rgb.b, 0, 100, lightNumber
+      );
+    }
   }
+  updateRealLighting(selectedObject);
 }
 
 function sendHueColor(color) {
@@ -2628,9 +3312,75 @@ function sendHuePower(isOn) {
   });
 }
 
+// =========================
+// 照明効果ON/OFF
+// =========================
+function toggleRealLighting(enabled) {
+
+  realisticLightingEnabled = enabled;
+
+  updateAllRealLighting();
+}
+
+
+// =========================
+// 全ライトの照明効果を更新
+// =========================
+function updateAllRealLighting() {
+
+  objects.forEach(obj => {
+    updateRealLighting(obj);
+  });
+
+}
+
+// 個別ライトの照明効果を更新
+function updateRealLighting(obj) {
+  if (!obj) return;
+  // 明るさ（初期値50%）
+  const brightness = obj.userData.brightness ?? 50;
+  // 0〜100を倍率に変換
+  const brightnessRate = brightness / 50;
+  // 照明効果ON ＆ 電源ONの場合だけ光らせる
+  const shouldLight =
+    realisticLightingEnabled &&obj.userData.isOn &&
+    brightness > 0;
+  // ムービングライト
+  if (obj.userData.type === "ムービングライト") {
+    const light = obj.userData.realLight;
+    if (light) {
+      light.color.set(obj.userData.lightColor);
+      // 50%で従来の明るさ3
+      light.intensity =shouldLight ? 3 * brightnessRate : 0;
+    }
+    // 光の筒の明るさも変更
+    const beam = obj.userData.beam;
+    if (beam) {
+      beam.material.opacity =0.4 * (brightness / 50);
+      beam.visible =obj.userData.isOn && brightness > 0;
+    }
+  }
+  // テープライト
+  else if (obj.userData.type === "テープライト") {
+    const lights = obj.userData.realLights;
+    if (lights) {
+      lights.forEach(light => {
+        light.color.set(obj.userData.lightColor);
+        // 50%で従来の明るさ1.5
+        light.intensity =shouldLight ? 1.5 * brightnessRate : 0;
+      });
+    }
+    // 発光部分の透明度も変更
+    const glow = obj.userData.glow;
+    if (glow) {
+      glow.material.opacity =0.25 * (brightness / 50);
+      glow.visible =obj.userData.isOn && brightness > 0;
+    }
+  }
+}
+
 function toggleTapeLight() {
   if (!selectedObject) return;
-  const powerButton = document.getElementById("powerButton");
   let newState;
   // ●選択中
   if (selectedKeyframe) {
@@ -2644,7 +3394,7 @@ function toggleTapeLight() {
     selectedObject.userData.isOn = newState;
   }
   selectedObject.userData.isOn = newState;
-  powerButton.textContent = newState ? "ON" : "OFF";
+  document.getElementById("powerSwitch").checked = newState;
   if (selectedObject.userData.type === "テープライト") {
     if (newState) {
       selectedObject.userData.lightSurface.material.color.set(
@@ -2671,13 +3421,118 @@ function toggleTapeLight() {
       );
       selectedObject.userData.beam.visible = true;
       const rgb = hexToRgb(selectedObject.userData.lightColor);
-      sendColorToRealLight(rgb.r, rgb.g, rgb.b, 0, 100);
+      const lightNumber = getDMXLightNumber(selectedObject);
+      if (lightNumber !== null) {
+        sendColorToRealLight(
+          rgb.r, rgb.g, rgb.b, 0, 100, lightNumber
+        );
+      }
     } else {
       selectedObject.userData.cap.material.color.set(0x555555);
       selectedObject.userData.beam.visible = false;
-      sendColorToRealLight(0, 0, 0, 0, 0);
+      const lightNumber = getDMXLightNumber(selectedObject);
+      if (lightNumber !== null) {
+        sendColorToRealLight(0, 0, 0, 0, 0, lightNumber);
+      }
     }
   }
+  updateRealLighting(selectedObject);
+}
+
+//点滅関係
+function toggleBlink() {
+  const blinkSwitch = document.getElementById("blinkSwitch");
+  // キーフレームを選択していない場合
+  if (!selectedKeyframe) {
+    blinkSwitch.checked = false;
+    return;
+  }
+  const newState = blinkSwitch.checked;
+  // 既存の点滅設定を保存
+  selectedKeyframe.dataset.blink = newState.toString();
+  // ★追加：演出区間の情報を保存
+  if (newState) {
+    selectedKeyframe.dataset.effectType = "blink";
+    selectedKeyframe.dataset.effectDuration =
+      selectedKeyframe.dataset.blinkDuration || "3.0";
+  } else {
+    delete selectedKeyframe.dataset.effectType;
+    delete selectedKeyframe.dataset.effectDuration;
+  }
+  // ★追加：線と終了●を更新
+  redrawEffectDurationLines();
+}
+function updateBlinkSpeed(value) {
+  document.getElementById("blinkSpeedValue"
+  ).textContent =Number(value).toFixed(2) + "秒";
+  if (!selectedKeyframe) return;
+  selectedKeyframe.dataset.blinkSpeed =value;
+}
+function updateBlinkDuration(value) {
+  if (!selectedKeyframe) return;
+  const duration = Math.max(0.1, Number(value) || 3.0);
+  // 既存の点滅時間
+  selectedKeyframe.dataset.blinkDuration = duration;
+  // ★追加：点滅がONの場合は線の長さも変更
+  if (selectedKeyframe.dataset.blink === "true") {
+    selectedKeyframe.dataset.effectType = "blink";
+    selectedKeyframe.dataset.effectDuration = duration;
+    redrawEffectDurationLines();
+  }
+}
+
+// 選択中のムービングライトの向きを実機へ送信
+function sendMovingPositionToDMX() {
+  if (!selectedObject) return;
+
+  const lightNumber = getDMXLightNumber(selectedObject);
+  if (lightNumber === null) return;
+
+  // 3D上の横方向
+  const panDegree = THREE.MathUtils.radToDeg(
+    selectedObject.userData.head.rotation.y
+  );
+
+  // 3D上の縦方向
+  const tiltDegree = THREE.MathUtils.radToDeg(
+    selectedObject.userData.tiltHead.rotation.x
+  );
+
+  // 横方向：以前動作した補正をそのまま使用
+  const fixedPan = ((panDegree % 360) + 360) % 360;
+  const realPanDegree = fixedPan * (2 / 3);
+
+  const pan = Math.round(
+    realPanDegree / 360 * 255
+  );
+
+  // 縦方向：以前動作した初期位置補正
+  let tilt;
+
+  if (Math.abs(tiltDegree + 30) < 0.5) {
+    tilt = 60;
+  } else {
+    tilt = Math.round(
+      (tiltDegree + 90) / 180 * 255
+    );
+  }
+
+  // 対応する実機に送信
+  fetch(
+    `http://127.0.0.1:5000/dmx/light/${lightNumber}/set_position`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        pan: Math.max(0, Math.min(255, pan)),
+        tilt: Math.max(0, Math.min(255, tilt))
+      })
+    }
+  ).catch(error => {
+    console.warn("DMX向き送信エラー:", error);
+  });
 }
 
 // ムービングライト方向固定
@@ -2706,6 +3561,7 @@ function setMovingDirection(direction) {
     selectedKeyframe.dataset.rotation = rotation;
   }
   updateMovingRotationUI();
+  sendMovingPositionToDMX();
 }
 
 // スライダー回転
@@ -2720,6 +3576,7 @@ function updateMovingRotationSlider(value) {
   }
   document.getElementById("movingRotationValue").value =
     Math.round(degree);
+   sendMovingPositionToDMX();
 }
 
 // UI同期
@@ -2847,8 +3704,20 @@ function applyKeyframeStateToObject(keyframe, obj) {
     updateMovingTiltUI();
   }
   document.getElementById("colorPicker").value = color;
-  document.getElementById("powerButton").textContent =
-    isOn ? "ON" : "OFF";
+ // 電源スイッチ
+  document.getElementById("powerSwitch").checked = isOn;
+  // 点滅スイッチ
+  const blink = keyframe.dataset.blink === "true";
+  document.getElementById("blinkSwitch").checked = blink;
+  const blinkSpeed =
+    Number(selectedKeyframe.dataset.blinkSpeed || 0.5);
+  document.getElementById("blinkSpeedSlider").value =blinkSpeed;
+  document.getElementById(
+    "blinkSpeedValue").textContent =blinkSpeed.toFixed(2) + "秒";
+  const blinkDuration =
+    Number(selectedKeyframe.dataset.blinkDuration || 3);
+  document.getElementById(
+    "blinkDurationInput").value =blinkDuration;
 }
 
 // 回転UI更新
@@ -2908,7 +3777,9 @@ function onKeyDown(event) {
       isOn: selectedKeyframe.dataset.isOn,
       rotation: selectedKeyframe.dataset.rotation,
       tilt: selectedKeyframe.dataset.tilt,
-      target: selectedKeyframe.dataset.target
+      target: selectedKeyframe.dataset.target,
+      effectType: selectedKeyframe.dataset.effectType,
+      effectDuration: selectedKeyframe.dataset.effectDuration
     };
     return;
   }
@@ -2962,75 +3833,577 @@ function addOutline(obj) {
   obj.userData.outline = line;
 }
 
+// ========================================
+// 4台対応 DMX タイムライン同期
+// ========================================
+
+// 実機の最大台数
+const DMX_LIGHT_COUNT = 4;
+
+// 前回送信した内容をライトごとに記録
+const lastTimelineDMXColor = {};
+const lastTimelineDMXPosition = {};
+
+// 送信の重複を防止
+let timelineDMXSending = false;
+let timelineDMXPending = null;
+
+// 0〜255の範囲に収める
+function clampDMX(value) {
+  return Math.max(0, Math.min(255, Math.round(value)));
+}
+
+// 指定したライトのキーフレームを取得
+function getLightKeyframes(lightNumber) {
+
+  const targetName = "ムービングライト" + lightNumber;
+
+  return Array.from(
+    document.querySelectorAll(".keyframe")
+  )
+  .filter(keyframe =>
+    keyframe.dataset.target === targetName
+  )
+  .sort((a, b) =>
+    Number(a.dataset.time) - Number(b.dataset.time)
+  );
+}
+
+// 指定したライトの現在のDMX状態を計算
+function getTimelineDMXState(lightNumber) {
+
+  const keyframes = getLightKeyframes(lightNumber);
+
+  // 現在時刻以前の最新キーフレーム
+  let activeKeyframe = null;
+
+  for (const keyframe of keyframes) {
+    if (Number(keyframe.dataset.time) <= currentTime) {
+      activeKeyframe = keyframe;
+    } else {
+      break;
+    }
+  }
+
+  // まだ●がない時間帯は消灯
+  if (!activeKeyframe) {
+    return {
+      pan: 0,
+      tilt: 60,
+      r: 0,
+      g: 0,
+      b: 0,
+      w: 0,
+      master: 0
+    };
+  }
+
+  const data = activeKeyframe.dataset;
+
+  const keyTime = Number(data.time);
+  const color = data.color || "#ffffff";
+  const rgb = hexToRgb(color);
+
+  const rotation = Number(data.rotation || 0);
+  const tiltRotation = Number(data.tilt || 0);
+
+  // 横方向：3Dの角度からDMX値に変換
+  const panDegree = THREE.MathUtils.radToDeg(rotation);
+  const normalizedPan =
+    ((panDegree % 360) + 360) % 360;
+
+  const realPanDegree = normalizedPan * (2 / 3);
+
+  const pan = clampDMX(
+    realPanDegree / 360 * 255
+  );
+
+  // 縦方向
+  const tiltDegree = THREE.MathUtils.radToDeg(tiltRotation);
+
+  let tilt;
+
+  if (Math.abs(tiltDegree + 30) < 0.5) {
+    tilt = 60;
+  } else {
+    tilt = clampDMX(
+      (Math.max(-90, Math.min(90, tiltDegree)) + 90)
+      / 180 * 255
+    );
+  }
+
+  // 電源状態
+  let isOn = data.isOn === "true";
+
+  // 点滅設定
+  const blink = data.blink === "true";
+
+  const blinkSpeed = Math.max(
+    0.01,
+    Number(data.blinkSpeed || 0.5)
+  );
+
+  const blinkDuration = Math.max(
+    0,
+    Number(data.blinkDuration || 3)
+  );
+
+  const elapsed = currentTime - keyTime;
+
+  // 点滅中のON/OFFを計算
+  if (blink && isOn) {
+    if (elapsed >= 0 && elapsed < blinkDuration) {
+      const blinkOn =
+        Math.floor(elapsed / blinkSpeed) % 2 === 0;
+
+      isOn = blinkOn;
+    }
+  }
+
+  const master = isOn ? 255 : 0;
+  // 白色の場合はRGBではなく白色LEDを優先
+  const dmxColor = convertDMXWhite(
+    rgb.r,
+    rgb.g,
+    rgb.b
+  );
+  return {
+    pan,
+    tilt,
+    r: isOn ? dmxColor.r : 0,
+    g: isOn ? dmxColor.g : 0,
+    b: isOn ? dmxColor.b : 0,
+    w: isOn ? dmxColor.w : 0,
+    master
+  };
+}
+
+// PythonへDMX命令を送信
+async function postTimelineDMX(url, data) {
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+
+  if (!response.ok) {
+    throw new Error("DMX HTTP " + response.status);
+  }
+
+  const result = await response.json();
+
+  if (result.status !== "ok") {
+    throw new Error("DMX: " + result.status);
+  }
+}
+
+// 送信待ちの状態をまとめて処理
+async function flushTimelineDMX() {
+
+  if (timelineDMXSending) return;
+
+  timelineDMXSending = true;
+
+  try {
+
+    while (timelineDMXPending !== null) {
+
+      const states = timelineDMXPending;
+      timelineDMXPending = null;
+
+      // 1〜4台目を順番に処理
+      for (let lightNumber = 1;
+           lightNumber <= DMX_LIGHT_COUNT;
+           lightNumber++) {
+
+        const state = states[lightNumber];
+
+        if (!state) continue;
+
+        const positionKey = JSON.stringify([
+          state.pan,
+          state.tilt
+        ]);
+
+        const colorKey = JSON.stringify([
+          state.r,
+          state.g,
+          state.b,
+          state.w,
+          state.master
+        ]);
+
+        // 向きが変わったときだけ送信
+        if (
+          positionKey !==
+          lastTimelineDMXPosition[lightNumber]
+        ) {
+
+          await postTimelineDMX(
+            `http://127.0.0.1:5000/dmx/light/${lightNumber}/set_position`,
+            {
+              pan: state.pan,
+              tilt: state.tilt
+            }
+          );
+
+          lastTimelineDMXPosition[lightNumber] = positionKey;
+        }
+
+        // 色・電源・点滅が変化したときだけ送信
+        if (
+          colorKey !==
+          lastTimelineDMXColor[lightNumber]
+        ) {
+
+          await postTimelineDMX(
+            `http://127.0.0.1:5000/dmx/light/${lightNumber}/set_color`,
+            {
+              r: state.r,
+              g: state.g,
+              b: state.b,
+              w: state.w,
+              master: state.master
+            }
+          );
+
+          lastTimelineDMXColor[lightNumber] = colorKey;
+        }
+      }
+    }
+
+  } catch (error) {
+
+    console.warn("タイムラインDMX送信エラー:", error);
+
+    // エラー後は次回すべて再送信できるようにする
+    for (let i = 1; i <= DMX_LIGHT_COUNT; i++) {
+      delete lastTimelineDMXColor[i];
+      delete lastTimelineDMXPosition[i];
+    }
+
+  } finally {
+    timelineDMXSending = false;
+  }
+}
+
+// 再生中に各ライトの状態を送信
+function syncTimelineDMX() {
+
+  if (!isPlaying) return;
+
+  const states = {};
+
+  for (let i = 1; i <= DMX_LIGHT_COUNT; i++) {
+    states[i] = getTimelineDMXState(i);
+  }
+
+  timelineDMXPending = states;
+
+  flushTimelineDMX();
+}
+
+// タイムライン停止時は4台すべて消灯
+function stopTimelineDMX() {
+
+  const states = {};
+
+  for (let i = 1; i <= DMX_LIGHT_COUNT; i++) {
+
+    states[i] = {
+      pan: 0,
+      tilt: 60,
+      r: 0,
+      g: 0,
+      b: 0,
+      w: 0,
+      master: 0
+    };
+
+    delete lastTimelineDMXColor[i];
+    delete lastTimelineDMXPosition[i];
+  }
+
+  timelineDMXPending = states;
+
+  flushTimelineDMX();
+}
+
+//実機反映無し(いまのところは)
 function applyKeyframes() {
   // 全キーフレーム取得
-  const keyframes = document.querySelectorAll(".keyframe");
+  const keyframes =document.querySelectorAll(".keyframe");
   keyframes.forEach(keyframe => {
-    // 保存時間
-    const keyTime = Number(keyframe.dataset.time);
-    // 保存色
-    const color = keyframe.dataset.color;
-    const isOn =keyframe.dataset.isOn === "true";
-    const rotation =Number(keyframe.dataset.rotation);
-    // 保存対象ライト名
-    const targetName = keyframe.dataset.target;
-    // 時間一致
-    if (Math.abs(currentTime - keyTime) < 0.1) {
-      objects.forEach(obj => {
-        // 対象ライトだけ実行
-        if (obj.userData.name !== targetName) return;
-        // テープライト
-        if (obj.userData.type === "テープライト") {
-          // 向き適用
-          obj.rotation.y = rotation;
-          // ON/OFF適用
-          obj.userData.isOn = isOn;
-          if (isOn) {
-            obj.userData.lightSurface.material.color.set(color);
-            obj.userData.glow.material.color.set(color);
-            obj.userData.glow.visible = true;
-            const keyId =targetName + "_" +keyTime.toFixed(1);
-            if (lastHueSentKeyframe !== keyId) {
-              sendHueColor(color);
-              lastHueSentKeyframe = keyId;
-            }
-          }
-          else {
-            obj.userData.lightSurface.material.color.set(0x555555);
-            obj.userData.glow.visible = false;
-            const keyId =targetName + "_" +keyTime.toFixed(1);
-            if (lastHueSentKeyframe !== keyId) {
-              sendHuePower(false);
-              lastHueSentKeyframe = keyId;
-            }
-          }
+
+    // =========================
+    // キーフレーム情報
+    // =========================
+
+    const keyTime =
+      Number(keyframe.dataset.time);
+
+    const color =
+      keyframe.dataset.color;
+
+    const isOn =
+      keyframe.dataset.isOn === "true";
+
+    const rotation =
+      Number(keyframe.dataset.rotation);
+
+    const targetName =
+      keyframe.dataset.target;
+
+
+    // =========================
+    // 点滅情報
+    // =========================
+
+    const blink =
+      keyframe.dataset.blink === "true";
+
+    const blinkSpeed =
+      Number(
+        keyframe.dataset.blinkSpeed || 0.5
+      );
+
+    const blinkDuration =
+      Number(
+        keyframe.dataset.blinkDuration || 3
+      );
+
+
+    // =========================
+    // 対象ライトを探す
+    // =========================
+
+    const obj = objects.find(
+      object =>
+        object.userData.name === targetName
+    );
+
+    if (!obj) return;
+
+
+    // =====================================
+    // ① 点滅ONの場合
+    // =====================================
+
+    if (
+      blink &&
+      isOn &&
+      currentTime >= keyTime &&
+      currentTime < keyTime + blinkDuration
+    ) {
+
+      // 点滅開始から何秒経過したか
+      const elapsed =
+        currentTime - keyTime;
+
+      // ONなのかOFFなのか計算
+      const blinkOn =
+        Math.floor(
+          elapsed / blinkSpeed
+        ) % 2 === 0;
+
+
+      // -------------------------
+      // テープライト
+      // -------------------------
+
+      if (
+        obj.userData.type ===
+        "テープライト"
+      ) {
+
+        obj.rotation.y = rotation;
+
+        if (blinkOn) {
+
+          obj.userData.lightSurface
+            .material.color.set(color);
+
+          obj.userData.glow
+            .material.color.set(color);
+
+          obj.userData.glow.visible =
+            true;
+
+        } else {
+
+          obj.userData.lightSurface
+            .material.color.set(
+              0x555555
+            );
+
+          obj.userData.glow.visible =
+            false;
         }
-        // ムービングライト
-        if (obj.userData.type === "ムービングライト") {
-          obj.userData.head.rotation.y = rotation;
-          if (keyframe.dataset.tilt !== undefined) {
-            obj.userData.tiltHead.rotation.x =
-             Number(keyframe.dataset.tilt);
-          }
-          // ON/OFF適用
-          obj.userData.isOn = isOn;
-          obj.userData.lightColor = color;
-          if (isOn) {
-            obj.userData.cap.material.color.set(color);
-            obj.userData.beam.material.color.set(color);
-            obj.userData.beam.visible = true;
-          }
-          else {
-            obj.userData.cap.material.color.set(0x555555);
-            obj.userData.beam.visible = false;
-          }
-          const keyId =targetName + "_" +keyTime.toFixed(1) + "_" +color + "_" +isOn;
-          if (lastHueSentKeyframe !== keyId) {
-            sendMovingLightToRealLight(color, isOn);
-            lastHueSentKeyframe = keyId;
-          }
+      }
+
+
+      // -------------------------
+      // ムービングライト
+      // -------------------------
+
+      if (
+        obj.userData.type ===
+        "ムービングライト"
+      ) {
+
+        obj.userData.head.rotation.y =
+          rotation;
+
+        if (
+          keyframe.dataset.tilt !==
+          undefined
+        ) {
+
+          obj.userData.tiltHead
+            .rotation.x =
+            Number(
+              keyframe.dataset.tilt
+            );
         }
-      });
+
+
+        if (blinkOn) {
+
+          obj.userData.cap
+            .material.color.set(color);
+
+          obj.userData.beam
+            .material.color.set(color);
+
+          obj.userData.beam.visible =
+            true;
+
+        } else {
+
+          obj.userData.cap
+            .material.color.set(
+              0x555555
+            );
+
+          obj.userData.beam.visible =
+            false;
+        }
+      }
+
+
+      // 点滅中は通常キーフレーム処理をしない
+      return;
+    }
+
+
+    // =====================================
+    // ② 通常キーフレーム
+    // =====================================
+
+    if (
+      Math.abs(
+        currentTime - keyTime
+      ) < 0.1
+    ) {
+
+
+      // -------------------------
+      // テープライト
+      // -------------------------
+
+      if (
+        obj.userData.type ===
+        "テープライト"
+      ) {
+
+        obj.rotation.y = rotation;
+
+        obj.userData.isOn = isOn;
+
+        obj.userData.lightColor =
+          color;
+
+
+        if (isOn) {
+
+          obj.userData.lightSurface
+            .material.color.set(color);
+
+          obj.userData.glow
+            .material.color.set(color);
+
+          obj.userData.glow.visible =
+            true;
+
+        } else {
+
+          obj.userData.lightSurface
+            .material.color.set(
+              0x555555
+            );
+
+          obj.userData.glow.visible =
+            false;
+        }
+      }
+
+
+      // -------------------------
+      // ムービングライト
+      // -------------------------
+
+      if (
+        obj.userData.type ===
+        "ムービングライト"
+      ) {
+
+        obj.userData.head.rotation.y =
+          rotation;
+
+        if (
+          keyframe.dataset.tilt !==
+          undefined
+        ) {
+
+          obj.userData.tiltHead
+            .rotation.x =
+            Number(
+              keyframe.dataset.tilt
+            );
+        }
+
+
+        obj.userData.isOn = isOn;
+
+        obj.userData.lightColor =
+          color;
+
+
+        if (isOn) {
+
+          obj.userData.cap
+            .material.color.set(color);
+
+          obj.userData.beam
+            .material.color.set(color);
+
+          obj.userData.beam.visible =
+            true;
+
+        } else {
+
+          obj.userData.cap
+            .material.color.set(
+              0x555555
+            );
+
+          obj.userData.beam.visible =
+            false;
+        }
+      }
     }
   });
 }
@@ -3050,8 +4423,9 @@ function updateSelectedKeyframeUI() {
   document.getElementById("colorPicker").value =
     selectedKeyframe.dataset.color;
   // 電源
-  document.getElementById("powerButton").textContent =
-    selectedKeyframe.dataset.isOn === "true" ? "ON" : "OFF";
+  // 電源スイッチの表示を更新
+  document.getElementById("powerSwitch").checked =
+    selectedKeyframe.dataset.isOn === "true";
   // テープライト
   if (
     selectedObject &&
@@ -3090,6 +4464,12 @@ function updateSelectedKeyframeUI() {
         Math.round(tiltDegree);
     }
   }
+  // 点滅スイッチの表示を更新
+  const blinkSwitch =document.getElementById("blinkSwitch");
+  if (blinkSwitch) {
+    blinkSwitch.checked =selectedKeyframe
+        ? selectedKeyframe.dataset.blink === "true": false;
+  }
 }
 
 function removeOutline(obj) {
@@ -3100,27 +4480,59 @@ function removeOutline(obj) {
   obj.userData.outline = null;
 }
 
-function sendColorToRealLight(r, g, b, w = 0, master = 100) {
-  fetch("http://127.0.0.1:5000/dmx/set_color", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      r: r,
-      g: g,
-      b: b,
-      w: w,
-      master: master
-    })
-  })
-  .then(response => response.json())
-  .then(data => {
-    console.log("実機ライトへ送信成功:", data);
+// 指定したDMXライトに色を送信
+function sendColorToRealLight(
+  r, g, b, w = 0, master = 100, lightNumber = 1
+) {
+  if (lightNumber < 1 || lightNumber > 4) return;
+  if (w === 0 && master > 0) {
+    const converted = convertDMXWhite(r, g, b);
+
+    r = converted.r;
+    g = converted.g;
+    b = converted.b;
+    w = converted.w;
+  }
+
+  fetch(
+    `http://127.0.0.1:5000/dmx/light/${lightNumber}/set_color`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        r: r,
+        g: g,
+        b: b,
+        w: w,
+        master: master
+      })
+    }
+  )
+  .then(response => {
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+    return response.json();
   })
   .catch(error => {
-    console.error("実機ライト送信エラー:", error);
+    console.warn("DMX色送信エラー:", error);
   });
+}
+
+// 白色の場合はWチャンネルを優先する
+function convertDMXWhite(r, g, b) {
+  if (r === 255 && g === 255 && b === 255) {
+    return {
+      r: 0,
+      g: 0,
+      b: 0,
+      w: 255
+    };
+  }
+
+  return { r, g, b, w: 0 };
 }
 
 function hexToRgb(hex) {
@@ -3132,12 +4544,18 @@ function hexToRgb(hex) {
   };
 }
 
-function sendMovingLightToRealLight(color, isOn) {
+function sendMovingLightToRealLight(
+  color, isOn, lightNumber = 1
+) {
   if (isOn) {
     const rgb = hexToRgb(color);
-    sendColorToRealLight(rgb.r, rgb.g, rgb.b, 0, 100);
+    sendColorToRealLight(
+      rgb.r, rgb.g, rgb.b, 0, 100, lightNumber
+    );
   } else {
-    sendColorToRealLight(0, 0, 0, 0, 0);
+    sendColorToRealLight(
+      0, 0, 0, 0, 0, lightNumber
+    );
   }
 }
 
@@ -3162,6 +4580,7 @@ function resetSelectedObjectToDefaultState() {
   if (selectedObject.userData.type === "テープライト") {
     updateRotationUI();
   }
+  updateRealLighting(selectedObject);
 }
 
 </script>

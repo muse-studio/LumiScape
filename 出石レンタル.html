@@ -366,6 +366,7 @@
       <button id="cameraModeButton">📷</button>
       <button id="handModeButton">✋</button>
       <button id="objectModeButton">💡</button>
+      <button id="recordModeButton">💿</button>
     </div>
   </div>
   <!-- 右側UI -->
@@ -821,6 +822,9 @@ let ceilingFan1;
 let ceilingFan2;
 let roomLightOn = true;
 let realisticLightingEnabled = false;
+let movableRecordPlayer = null;// レコードプレーヤー全体
+let isDraggingRecord = false;// レコードをドラッグしているか
+const recordDragOffset = new THREE.Vector3();// ドラッグ開始位置とレコードのずれ
 
 
 init();
@@ -889,6 +893,9 @@ function init() {
       .getElementById("objectModeButton")
       .classList.remove("active");
     renderer.domElement.style.cursor = "grab";
+    document
+      .getElementById("recordModeButton")
+      .classList.remove("active");
   });
   document
   .getElementById("handModeButton")
@@ -903,6 +910,9 @@ function init() {
      .getElementById("objectModeButton")
      .classList.remove("active");
     renderer.domElement.style.cursor = "grab";
+    document
+      .getElementById("recordModeButton")
+      .classList.remove("active");
   });
   document
   .getElementById("objectModeButton")
@@ -921,7 +931,31 @@ function init() {
      .getElementById("handModeButton")
      .classList.remove("active");
     renderer.domElement.style.cursor = "default";
+    document
+      .getElementById("recordModeButton")
+      .classList.remove("active");
   });
+  // 💿 レコード移動モード
+  document
+    .getElementById("recordModeButton")
+    .addEventListener("click", () => {
+      controlMode = "record";
+      // 既存のボタンの選択状態を解除
+      document
+        .getElementById("cameraModeButton")
+        .classList.remove("active");
+      document
+        .getElementById("handModeButton")
+        .classList.remove("active");
+      document
+        .getElementById("objectModeButton")
+        .classList.remove("active");
+      // レコードボタンを選択状態に
+      document
+        .getElementById("recordModeButton")
+        .classList.add("active");
+      renderer.domElement.style.cursor = "default";
+    });
 }
 
 // 描画
@@ -1466,6 +1500,8 @@ function createRoom() {
   scene.add(recordPlayerSet);
   // createRoom()で管理している場合
   roomObjects.push(recordPlayerSet);
+  // ドラッグ移動するレコードとして登録
+  movableRecordPlayer = recordPlayerSet;
   // シーリングファン照明
   const ceilingLightY = visualHeight - 0.7 * sy;
   // 左側
@@ -2548,6 +2584,33 @@ function onMouseDown(event) {
   mouse.x =(event.offsetX / renderer.domElement.clientWidth) * 2 - 1;
   mouse.y =-(event.offsetY / renderer.domElement.clientHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
+  // 💿 レコード移動モード
+  if (controlMode === "record") {
+    if (!movableRecordPlayer) return;
+    // レコード全体にマウスが当たっているか
+    const hits = raycaster.intersectObject(
+      movableRecordPlayer,true
+    );
+    if (hits.length > 0) {
+      // ドラッグ開始
+      isDraggingRecord = true;
+      // レコードの現在の高さで水平面を作る
+      const dragPlane = new THREE.Plane(
+        new THREE.Vector3(0, 1, 0),-movableRecordPlayer.position.y
+      );
+      const point = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(dragPlane, point)) {
+        // クリック位置とレコードの位置のずれ
+        recordDragOffset.subVectors(
+          movableRecordPlayer.position,
+          point
+        );
+      }
+      renderer.domElement.style.cursor = "grabbing";
+    }
+    // レコードモード中はライト選択に進まない
+    return;
+  }
   // ✋ 画面移動モード
   if (controlMode === "hand") {
     isDragging = true;
@@ -2623,6 +2686,11 @@ function onMouseDown(event) {
 }
 
 function onMouseUp() {
+  // レコードのドラッグ終了
+  if (isDraggingRecord) {
+    isDraggingRecord = false;
+    renderer.domElement.style.cursor = "default";
+  }
   isDragging = false;
   draggingKeyframe = null;
   if (controlMode === "hand") {
@@ -2659,6 +2727,38 @@ function onMouseWheel(event) {
 }
 
 function onMouseMove(event) {
+  // 💿 レコードをドラッグ中
+  if (controlMode === "record" && isDraggingRecord) {
+    if (!movableRecordPlayer) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    // マウス座標を3D用に変換
+    mouse.x =((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y =-((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    // レコードの高さに水平面を作成
+    const dragPlane = new THREE.Plane(
+      new THREE.Vector3(0, 1, 0),-movableRecordPlayer.position.y
+    );
+    const point = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(dragPlane, point)) {
+      return;
+    }
+    // ドラッグ後の位置
+    const newX = point.x + recordDragOffset.x;
+    const newZ = point.z + recordDragOffset.z;
+    // 部屋の範囲
+    const halfW = roomWidth * ROOM_SCALE / 2;
+    const halfD = roomDepth * ROOM_SCALE / 2;
+    // 壁から少し余裕を持たせる
+    const margin = 1;
+    movableRecordPlayer.position.x = Math.max(
+      -halfW + margin,Math.min(halfW - margin, newX)
+    );
+    movableRecordPlayer.position.z = Math.max(
+      -halfD + margin,Math.min(halfD - margin, newZ)
+    );
+    return;
+  }
   // キーフレームをドラッグ中
   if (draggingKeyframe) {
     const keyframeArea =document.getElementById("keyframeArea");

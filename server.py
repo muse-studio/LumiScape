@@ -16,7 +16,7 @@ app = Flask(__name__)
 BRIDGE_IP = "192.168.11.2"
 
 # 直近でcurlで動作確認できたUSERNAME
-USERNAME = "R4ts8FgXpun1rKBy2fmfDXEVwYZxpnbbWhqN5lxP"
+USERNAME = "MC3sE46-iS6N6zrODNjJvnq6Sg9X4rll1NrtQBHI"
 
 # Hueテープライト
 TAPE_LIGHT_ID = "4"
@@ -95,18 +95,43 @@ def set_hue_power(light_id, is_on):
 
 dmx = None
 light = None
+light2 = None
+light3 = None
+light4 = None
+
 
 try:
     dmx = OpenDMXController()
-
+    # 1台目 d001
     light = dmx.add_fixture(
         Custom,
         name="moving",
         start_channel=1,
         channels=9
     )
+    # 2台目 d010
+    light2 = dmx.add_fixture(
+        Custom,
+        name="moving2",
+        start_channel=10,
+        channels=9
+    )
+    # 3台目 d019
+    light3 = dmx.add_fixture(
+        Custom,
+        name="moving3",
+        start_channel=19,
+        channels=9
+    )
+    # 4台目 d028
+    light4 = dmx.add_fixture(
+        Custom,
+        name="moving4",
+        start_channel=28,
+        channels=9
+    )
 
-    print("DMX接続成功")
+    print("DMX接続成功（4台登録）")
 
 except Exception as e:
     print("DMXは接続されていません")
@@ -227,6 +252,59 @@ def dmx_set_tilt_api():
         "status": "ok",
         "tilt": tilt
     })
+
+# ==================================================
+# DMX ライト選択
+# ==================================================
+
+def get_dmx_light(light_number):
+
+    lights = {
+        1: light,
+        2: light2,
+        3: light3,
+        4: light4
+    }
+
+    return lights.get(light_number)
+
+
+# ==================================================
+# DMX 個別色変更
+# ==================================================
+
+def set_individual_dmx_color(
+    light_number, r, g, b, w=0, master=100
+):
+
+    target = get_dmx_light(light_number)
+
+    if target is None:
+        return False
+
+    target.set_channel(2, master)
+    target.set_channel(3, r)
+    target.set_channel(4, g)
+    target.set_channel(5, b)
+    target.set_channel(6, w)
+
+    return True
+
+
+# ==================================================
+# DMX 個別向き変更
+# ==================================================
+def set_individual_dmx_position(
+    light_number, pan, tilt
+):
+    target = get_dmx_light(light_number)
+    if target is None:
+        return False
+    pan = max(0, min(255, int(pan)))
+    tilt = max(0, min(255, int(tilt)))
+    target.set_channel(0, pan)
+    target.set_channel(1, tilt)
+    return True
 
 # ==================================================
 # DMX 色変更
@@ -582,6 +660,69 @@ def all_off():
         "status": "all_off"
     })
 
+# ==================================================
+# DMX 4台個別操作 API
+# ==================================================
+
+@app.route("/dmx/light/<int:light_number>/set_color",
+           methods=["POST", "OPTIONS"])
+def individual_dmx_color_api(light_number):
+
+    if request.method == "OPTIONS":
+        return "", 200
+
+    if light_number not in (1, 2, 3, 4):
+        return jsonify({"error": "invalid_light"}), 400
+
+    data = request.get_json() or {}
+
+    r = int(data.get("r", 0))
+    g = int(data.get("g", 0))
+    b = int(data.get("b", 0))
+    w = int(data.get("w", 0))
+    master = int(data.get("master", 100))
+
+    success = set_individual_dmx_color(
+        light_number, r, g, b, w, master
+    )
+
+    if not success:
+        return jsonify({"status": "dmx_not_connected"}), 503
+
+    return jsonify({
+        "status": "ok",
+        "light": light_number
+    })
+
+
+@app.route("/dmx/light/<int:light_number>/set_position",
+           methods=["POST", "OPTIONS"])
+def individual_dmx_position_api(light_number):
+
+    if request.method == "OPTIONS":
+        return "", 200
+
+    if light_number not in (1, 2, 3, 4):
+        return jsonify({"error": "invalid_light"}), 400
+
+    data = request.get_json() or {}
+
+    pan = int(data.get("pan", 0))
+    tilt = int(data.get("tilt", 60))
+
+    success = set_individual_dmx_position(
+        light_number, pan, tilt
+    )
+
+    if not success:
+        return jsonify({"status": "dmx_not_connected"}), 503
+
+    return jsonify({
+        "status": "ok",
+        "light": light_number,
+        "pan": pan,
+        "tilt": tilt
+    })
 
 # ==================================================
 # サーバー起動
