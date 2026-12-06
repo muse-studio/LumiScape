@@ -655,6 +655,11 @@
           class="menuButton"
           onclick="showPropUI()"
         >オブジェクト</button>
+        <!-- PDF出力ボタン -->
+        <button
+          class="menuButton"
+          onclick="openPdfExportDialog()"
+        >共有（PDF出力）</button>
         <button
           class="menuButton"
           onclick="showFarmSaveConfirm()"
@@ -969,6 +974,11 @@
                   onclick="selectInstrument('keyboardWear', 'キーボード（掛け）', this)">
             🎹<span>キーボード（掛け）</span>
           </button>
+          <button type="button"
+                  class="instrumentCard"
+                  onclick="selectInstrument('drum', 'ドラム', this)">
+            🥁<span>ドラム</span>
+          </button>
         </div>
         <hr>
         <h3>どの人物につけるか</h3>
@@ -1158,6 +1168,16 @@
       <h3>オブジェクト設定</h3>
       <p id="propNameText">種類：</p>
       <p id="propPositionText">位置：</p>
+      <!-- マイク専用：担当人物の選択 -->
+      <div id="microphonePersonUI" style="display:none;">
+        <hr>
+        <p>担当する人物</p>
+        <select id="microphonePersonSelect"
+                onchange="changeMicrophonePerson(this.value)"
+                style="width:100%; height:40px; font-size:16px;">
+          <option value="">割り当てなし</option>
+        </select>
+      </div>
       <hr>
       <p>回転（横方向）</p>
       <input type="range"
@@ -1399,6 +1419,7 @@ function saveFarmProject() {
     name: obj.userData.name,
     propNumber: obj.userData.propNumber,
     assignedPerson: obj.userData.assignedPerson ?? null,
+    assignedInstrument: obj.userData.assignedInstrument ?? null,
     position: {x: obj.position.x,y: obj.position.y,z: obj.position.z},
     rotation: {x: obj.rotation.x,y: obj.rotation.y,z: obj.rotation.z},
     scale: {x: obj.scale.x,y: obj.scale.y,z: obj.scale.z}
@@ -1494,6 +1515,7 @@ function loadFarmProject() {
     }
     // 人物と楽器の関係
     obj.userData.assignedPerson =data.assignedPerson ?? null;
+    obj.userData.assignedInstrument =data.assignedInstrument ?? null;
     // 位置
     if (data.position) {
       obj.position.set(Number(data.position.x) || 0,
@@ -2820,211 +2842,127 @@ function createCenterEffectLight(name,x,y,z) {
   return group;
 }
 // ステージ左右の壁側ライト
-
 function createSideStageLight(name, x, y, z, direction) {
-
-  // ==========================================
   // ① ライト全体
-  // ==========================================
-
   const lightGroup = new THREE.Group();
   lightGroup.name = name;
-
   // 左右どちらのライトか
   const isLeft = direction === "left";
-
   // 中央に向かう方向
   const side = isLeft ? 1 : -1;
-
-
-  // ==========================================
   // ② 取り付け部分
-  // ==========================================
-
   const mount = new THREE.Mesh(
     new THREE.BoxGeometry(0.12, 0.18, 0.18),
     mat(0x111111, 0.7)
   );
-
   lightGroup.add(mount);
-
-
-  // ==========================================
   // ③ ライト本体
-  // ==========================================
-
   const body = new THREE.Mesh(
     new THREE.CylinderGeometry(0.16, 0.21, 0.35, 24),
     mat(0x181818, 0.65)
   );
-
   // 左右それぞれ中央側へ向ける
   body.rotation.z = isLeft
     ? -Math.PI / 2
     : Math.PI / 2;
-
   lightGroup.add(body);
-
-
-  // ==========================================
   // ④ レンズ
-  // ==========================================
-
   const lens = new THREE.Mesh(
     new THREE.CircleGeometry(0.15, 24),
     new THREE.MeshStandardMaterial({
-      color: 0x555555,
-      emissive: 0x000000,
-      emissiveIntensity: 0,
-      side: THREE.DoubleSide
+      color: 0x555555,emissive: 0x000000,
+      emissiveIntensity: 0,side: THREE.DoubleSide
     })
   );
-
   lens.rotation.y = Math.PI / 2;
-
   lens.position.x = side * 0.18;
-
   lightGroup.add(lens);
-
-
-  // ==========================================
-  // ⑤ 仮の光の筒
-  // ==========================================
-
+  // ⑤ 光の筒
   // 光の筒の長さ
-  const beamLength = 3.2;
-
+  const beamLength = 4.2;
   // 光の広がり角度（半角）
-  const beamAngle = 18;
-
+  const beamAngle = 9;
   // 広がった側の半径
   const beamRadius =
-    Math.tan(
-      THREE.MathUtils.degToRad(beamAngle)
-    ) * beamLength;
-
+    Math.tan(THREE.MathUtils.degToRad(beamAngle)) * beamLength;
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(
-      beamRadius,
-      0.10,
-      beamLength,
-      32,
-      1,
-      true
-    ),
+      beamRadius,0.10,beamLength,32,1,true),
     new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.08,
+      color: 0xd8eaff,transparent: true,opacity: 0.16,
       blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide
+      depthWrite: false,side: THREE.DoubleSide
     })
   );
-
   // 光の筒を左右方向に向ける
   beam.rotation.z = isLeft
     ? -Math.PI / 2
     : Math.PI / 2;
-
   // レンズの前から光を伸ばす
-  beam.position.x =
-    side * (0.18 + beamLength / 2);
-
+  beam.position.x =side * (0.18 + beamLength / 2);
   // 初期状態はOFF
   beam.visible = false;
-
   lightGroup.add(beam);
-
-
-  // ==========================================
+  // ===== 光の中心部分（明るい光） =====
+  const innerBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      beamRadius * 0.45,0.045,beamLength,32,1,true),
+    new THREE.MeshBasicMaterial({
+      color: 0xd8eaff,transparent: true,opacity: 0.20,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,side: THREE.FrontSide
+    })
+  );
+  // 外側の光の筒と同じ位置・向きにする
+  innerBeam.rotation.copy(beam.rotation);
+  innerBeam.position.copy(beam.position);
+  // 外側の光の筒とON/OFFを連動させる
+  beam.add(innerBeam);
+  // beamの子にするため、座標をローカル座標へ変換
+  innerBeam.position.set(0, 0, 0);
+  innerBeam.rotation.set(0, 0, 0);
   // ⑥ 照明効果 SpotLight
-  // ==========================================
-
   const realLight = new THREE.SpotLight(
-    0xffffff,
-    0,
-    10,
-    THREE.MathUtils.degToRad(beamAngle),
-    0.65,
-    1.5
+    0xffffff,0,10,
+    THREE.MathUtils.degToRad(beamAngle),0.65,1.5
   );
-
   // レンズの位置から照らす
-  realLight.position.set(
-    side * 0.18,
-    0,
-    0
-  );
-
+  realLight.position.set(side * 0.18,0,0);
   lightGroup.add(realLight);
-
   // 照射先
   const target = new THREE.Object3D();
-
-  target.position.set(
-    side * 5,
-    0,
-    0
-  );
-
+  target.position.set(side * 5,0,0);
   lightGroup.add(target);
-
   realLight.target = target;
-
-
-  // ==========================================
   // ⑦ 会場内の位置・固定された向き
-  // ==========================================
-
   lightGroup.position.set(x, y, z);
-
   // ステージ奥側へ少し向ける
   lightGroup.rotation.y = isLeft
     ? 0.15
     : -0.15;
-
   // ステージ床側へ下向きにする
   lightGroup.rotation.z = isLeft
-    ? -0.52
-    : 0.70;
-
-
-  // ==========================================
+    ? -0.90
+    : 0.90;
   // ⑧ ライトの情報
-  // ==========================================
-
   lightGroup.userData.type = "ステージ横ライト";
   lightGroup.userData.name = name;
-
   lightGroup.userData.isOn = false;
   lightGroup.userData.lightColor = "#ffffff";
-
   // FARMに固定
   lightGroup.userData.locked = true;
   lightGroup.userData.isFarmLight = true;
-
   // 発光するレンズ
   lightGroup.userData.lenses = [lens];
-
   // 仮の光の筒
   lightGroup.userData.beam = beam;
-
   // 照明効果
   lightGroup.userData.realLight = realLight;
-
-
-  // ==========================================
   // ⑨ 3D空間・選択対象へ追加
-  // ==========================================
-
   addRoomObject(lightGroup);
-
   objects.push(lightGroup);
-
   return lightGroup;
 }
-
 // 左側の壁ライト
 createSideStageLight("ステージ左壁ライト",
   -stageWidth / 2 + 0.15,H -0.2,stageZ -0.5,"left"
@@ -3588,7 +3526,6 @@ function addProp(type) {
       );
     });
   }
-  
   // 人物（身長 約163cm）
   else if (type === "person") {
     displayName = "人物";
@@ -3705,7 +3642,6 @@ function addProp(type) {
       );
     });
   }
-
   // ギター・ベース
   else if (type === "guitar" || type === "bass") {
     const isBass = type === "bass";
@@ -3938,6 +3874,9 @@ function addProp(type) {
   // 番号管理用
   group.userData.propType = type;
   group.userData.propNumber = propNumber;
+  if (type === "microphone") {
+   group.userData.assignedPerson = null;
+  }
   // 初期位置はステージ上
   const stageCenterZ =
     -roomDepth / 2 + FARM_STAGE.depth / 2 + 0.25;
@@ -3947,6 +3886,95 @@ function addProp(type) {
   // 追加したものを選択
   selectProp(group);
 }
+
+// マイクの担当人物選択UIを更新する
+function updateMicrophonePersonUI() {
+  const container = document.getElementById("microphonePersonUI");
+  const select = document.getElementById("microphonePersonSelect");
+  if (!container || !select) return;
+  // マイク以外を選択した場合は非表示
+  if (
+    !selectedObject ||
+    selectedObject.userData.propType !== "microphone"
+  ) {
+    container.style.display = "none";
+    return;
+  }
+  container.style.display = "block";
+  // 現在の割り当てを取得
+  const assigned = selectedObject.userData.assignedPerson;
+  // 人物一覧を作り直す
+  select.replaceChildren();
+  const noneOption = document.createElement("option");
+  noneOption.value = "";
+  noneOption.textContent = "割り当てなし";
+  select.appendChild(noneOption);
+  const people = props.filter(obj =>obj.userData.propType === "person"
+  );
+  people.forEach(person => {
+    const option = document.createElement("option");
+    option.value = person.userData.name;
+    option.textContent = person.userData.name;
+    select.appendChild(option);
+  });
+  // 現在の割り当てを選択状態にする
+  const personExists = people.some(person =>
+    person.userData.name === assigned
+  );
+  select.value = personExists ? assigned : "";
+}
+// マイクの担当人物を変更する
+function changeMicrophonePerson(personName) {
+  // マイク以外が選択されている場合は何もしない
+  if (
+    !selectedObject ||
+    selectedObject.userData.propType !== "microphone"
+  ) {
+    return;
+  }
+  const microphone = selectedObject;
+  // 担当人物の情報を保存
+  microphone.userData.assignedPerson =personName || null;
+  // 「割り当てなし」の場合は位置を変更しない
+  if (!personName) {
+    updatePropPositionUI();
+    return;
+  }
+  // 選択した人物を探す
+  const person = props.find(obj =>
+    obj.userData.propType === "person" &&
+    obj.userData.name === personName
+  );
+  if (!person) {
+    return;
+  }
+  // 人物のワールド座標を取得
+  const personPosition = new THREE.Vector3();
+  person.getWorldPosition(personPosition);
+  // 人物の前に置く距離
+  const frontDistance = 0.6;
+  // 人物の前方（観客側）へ移動
+  const targetX = personPosition.x;
+  const targetZ = personPosition.z + frontDistance;
+  // ステージの範囲内に収める
+  const stageCenterZ =
+    -roomDepth / 2 + FARM_STAGE.depth / 2 + 0.25;
+  const halfStageW = FARM_STAGE.width / 2;
+  const halfStageD = FARM_STAGE.depth / 2;
+  microphone.position.x = THREE.MathUtils.clamp(
+    targetX,-halfStageW + 0.2,halfStageW - 0.2
+  );
+  microphone.position.z = THREE.MathUtils.clamp(
+    targetZ,stageCenterZ - halfStageD + 0.2,
+    stageCenterZ + halfStageD - 0.2
+  );
+  // Y座標・回転・大きさは変更しない
+  // 位置表示を更新
+  updatePropPositionUI();
+  // 黄色い選択枠を新しい位置に更新
+  addOutline(microphone);
+}
+
 
 // 追加オブジェクトを選択
 function selectProp(obj) {
@@ -3971,6 +3999,7 @@ function selectProp(obj) {
   // 名前を表示
   document.getElementById("propNameText").textContent =
     "種類：" + obj.userData.name;
+  updateMicrophonePersonUI();
   // 現在の回転を表示
   const angle = (
     THREE.MathUtils.radToDeg(obj.rotation.y) % 360 + 360
@@ -4846,8 +4875,12 @@ function updateRealLighting(obj) {
     }
     if (obj.userData.realLight) {
       obj.userData.realLight.color.set(obj.userData.lightColor);
+      const intensity =
+        obj.userData.type === "ステージ横ライト" ? 6 : 3;
       obj.userData.realLight.intensity =
-        obj.userData.isOn && realisticLightingEnabled? 3: 0;
+        obj.userData.isOn && realisticLightingEnabled
+          ? intensity
+          : 0;
     }
     return;
   }
@@ -5650,9 +5683,9 @@ function setupInstrumentSelectionEvents() {
       const index = cards.indexOf(instrumentCard);
 
       const types = [
-        "guitar","bass","keyboardStand","keyboardWear"];
+        "guitar","bass","keyboardStand","keyboardWear","drum"];
       const names = [
-        "ギター","ベース","キーボード（置き）","キーボード（掛け）"];
+        "ギター","ベース","キーボード（置き）","キーボード（掛け)","ドラム"];
       if (index >= 0) {
         selectInstrument(types[index], names[index], instrumentCard);
       }
@@ -5676,6 +5709,84 @@ function setupInstrumentSelectionEvents() {
     }
   }, true);
 }
+
+
+/* =========================================
+   FARM ドラム担当者の割り当て
+   ========================================= */
+
+function assignFarmDrumPerson(personName) {
+
+  // 割り当てなしは選択できないようにする
+  if (!personName || personName === "割り当てなし") {
+    alert("ドラムを担当する人物を選択してください。");
+    return;
+  }
+
+  // 選択された人物を取得
+  const person = props.find(obj =>
+    obj.userData.propType === "person" &&
+    obj.userData.name === personName
+  );
+
+  if (!person) {
+    alert("選択した人物が見つかりません。");
+    return;
+  }
+
+  // 既存のFARMドラムセットを取得
+  const drumSet = roomObjects.find(obj =>
+    obj.name === "FARM ドラムセット"
+  );
+
+  if (!drumSet) {
+    alert("ステージ上のドラムセットが見つかりません。");
+    return;
+  }
+
+  // すでに別のドラム担当者がいる場合は割り当てを解除
+  props.forEach(obj => {
+    if (
+      obj.userData.propType === "person" &&
+      obj.userData.assignedInstrument === "drum"
+    ) {
+      obj.userData.assignedInstrument = null;
+    }
+  });
+
+  // 新しいドラム担当者を記録
+  person.userData.assignedInstrument = "drum";
+  // ドラムセットの位置を取得
+  const drumPosition = new THREE.Vector3();
+  drumSet.getWorldPosition(drumPosition);
+  // ドラムセットの奥側へ人物を移動
+  // FARMではZのマイナス方向がステージ奥側
+  const behindDistance = 0.8;
+  const stageCenterZ =
+    -roomDepth / 2 + FARM_STAGE.depth / 2 + 0.25;
+  const halfStageW = FARM_STAGE.width / 2;
+  const halfStageD = FARM_STAGE.depth / 2;
+  const targetX = drumPosition.x;
+  const targetZ = drumPosition.z - behindDistance;
+  // ステージ内に収まるよう制限
+  person.position.x = THREE.MathUtils.clamp(
+    targetX,-halfStageW + 0.2,halfStageW - 0.2
+  );
+  person.position.z = THREE.MathUtils.clamp(
+    targetZ,stageCenterZ - halfStageD + 0.2,
+    stageCenterZ + halfStageD - 0.2
+  );
+  // 高さは変更しない
+  // 移動した人物を選択
+  selectProp(person);
+  // 位置表示を更新
+  updatePropPositionUI();
+  console.log(
+    "ドラム担当者を移動しました:",
+    person.userData.name
+  );
+}
+
 // 選択した楽器を3D空間へ追加
 function confirmInstrumentSelection() {
   // 楽器・人物が未選択なら追加しない
@@ -5683,6 +5794,10 @@ function confirmInstrumentSelection() {
     !selectedInstrumentType ||
     selectedInstrumentPerson === null
   ) {
+    return;
+  }
+  if (selectedInstrumentType === "drum") {
+    assignFarmDrumPerson(selectedInstrumentPerson);
     return;
   }
   // 選択した人物を探す
@@ -6891,6 +7006,20 @@ function resetSelectedObjectToDefaultState() {
 }
 
 </script>
+
+
+<!-- HTMLを画像に変換 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<!-- PDFを作成 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- 既存のPDF生成ライブラリ（現時点では残しても問題なし） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<!-- FARMのPDF出力機能 -->
+<script src="pdf-export.js"></script>
+
 
 </body>
 </html>

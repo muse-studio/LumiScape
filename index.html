@@ -105,7 +105,7 @@
      background: #2a2a2a;
      z-index: 1000;
      border-right: 1px solid #555;
-     pointer-events: none;
+     pointer-events: auto;
     }
     #rulerHeader {
      position: absolute;
@@ -127,6 +127,30 @@
      font-size: 14px;
      background: #2a2a2a;
      width: 150px;
+     cursor: pointer;
+     user-select: none;
+    }
+    /* ラベルにマウスを合わせたとき */
+    .trackLabel:hover {
+      background: #444;
+    }
+    /* 選択中のライトのラベル */
+    .trackLabel.selectedTrack {
+      background: rgba(255, 210, 0, 0.20);
+      box-shadow: inset 0 0 0 2px #ffd54a;
+      font-weight: bold;
+    }
+    /* 選択中のタイムラインの行全体 */
+    .selectedTrackRow {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      box-sizing: border-box;
+      background: rgba(255, 190, 0, 0.07);
+      border-top: 2px solid #ffd54a;
+      border-bottom: 2px solid #ffd54a;
+      pointer-events: none;
+      z-index: 0;
     }
     #playheadLine {
      position: absolute;
@@ -345,7 +369,7 @@
      font-size: 18px;
      cursor: pointer;
     }
-    #roomSettingUI label {
+    #roomSettingUI > label {
      display: inline-block;
      width: 45px;
      margin-bottom: 10px;
@@ -356,6 +380,14 @@
      margin-top: 10px;
      font-size: 18px;
      cursor: pointer;
+    }
+    /* PDF出力ボタン */
+    #pdfExportButton {
+      width: 100%;
+      height: 45px;
+      margin-top: 10px;
+      font-size: 18px;
+      cursor: pointer;
     }
     #saveConfirmUI {
      text-align: center;
@@ -543,6 +575,90 @@
       border: none;
       white-space: nowrap;
     }
+    /* 写真読み込みエリア */
+    .roomPhotoGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      margin-top: 12px;
+    }
+    #roomSettingUI .roomPhotoButton {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-width: 0;
+      min-height: 100px;
+      padding: 10px 6px;
+      background: #ffffff;
+      border: 1px solid #aaa;
+      border-radius: 8px;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+    /* ボタンの文字 */
+    .roomPhotoButton span {
+      display: block;
+      width: 100%;
+      font-size: 14px;
+      font-weight: bold;
+      text-align: center;
+      white-space: nowrap;
+      margin-bottom: 10px;
+    }
+    /* ファイル選択欄 */
+    .roomPhotoButton input[type="file"] {
+      width: 110px;
+      max-width: 100%;
+      font-size: 0;
+      overflow: hidden;
+    }
+    /* ファイル選択ボタン */
+    .roomPhotoButton input[type="file"]::file-selector-button {
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    /* 写真の選択状態 */
+    .roomPhotoStatus {
+      display: block;
+      font-size: 12px;
+      color: #888;
+      margin-top: 8px;
+      text-align: center;
+    }
+    /* 写真選択済み */
+    .roomPhotoStatus.selected {
+      color: #c07800;
+      font-weight: bold;
+    }
+    /* 写真反映済み */
+    .roomPhotoStatus.applied {
+      color: #218838;
+      font-weight: bold;
+    }
+    /* 写真反映ボタン */
+    #applyRoomPhotosButton {
+      width: 100%;
+      height: 40px;
+      margin-top: 15px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    /* ボタンが押せない状態 */
+    #applyRoomPhotosButton:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+    /* 写真読み込みの説明 */
+    #roomPhotoMessage {
+      font-size: 12px;
+      color: #666;
+      text-align: center;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -551,7 +667,9 @@
   <div id="scene">
     <div id="modeButtons">
       <button id="cameraModeButton">📷</button>
+      <button id="handModeButton">✋</button>
       <button id="objectModeButton">💡</button>
+      <button id="furnitureModeButton">📦</button>
     </div>
   </div>
   <!-- 右側UI -->
@@ -607,6 +725,10 @@
           id="saveButton"
           onclick="openSaveDialog()"
         >保存</button>
+        <button
+          id="pdfExportButton"
+          onclick="openPdfExportDialog()"
+        >共有（PDF出力）</button>
         <button id="resetButton" onclick="openResetDialog()"
         >リセット</button>
       </div>
@@ -659,6 +781,79 @@
         <button onclick="updateRoomSize()">
           部屋サイズ変更
         </button>
+        <hr>
+        <h4>写真の読み込み</h4>
+        <div class="roomPhotoGrid">
+          <!-- 正面の壁 -->
+          <label class="roomPhotoButton">
+            <span>正面の壁</span>
+            <input type="file"
+                  id="frontWallPhoto"
+                  accept="image/*"
+                  onchange="selectRoomPhoto(event, 'front')">
+            <small id="frontPhotoStatus"
+                  class="roomPhotoStatus">未選択</small>
+          </label>
+          <!-- 背面の壁 -->
+          <label class="roomPhotoButton">
+            <span>背面の壁</span>
+            <input type="file"
+                  id="backWallPhoto"
+                  accept="image/*"
+                  onchange="selectRoomPhoto(event, 'back')">
+            <small id="backPhotoStatus"
+                  class="roomPhotoStatus">未選択</small>
+          </label>
+          <!-- 左側の壁 -->
+          <label class="roomPhotoButton">
+            <span>左側の壁</span>
+            <input type="file"
+                  id="leftWallPhoto"
+                  accept="image/*"
+                  onchange="selectRoomPhoto(event, 'left')">
+            <small id="leftPhotoStatus"
+                  class="roomPhotoStatus">未選択</small>
+          </label>
+          <!-- 右側の壁 -->
+          <label class="roomPhotoButton">
+            <span>右側の壁</span>
+            <input type="file"
+                  id="rightWallPhoto"
+                  accept="image/*"
+                  onchange="selectRoomPhoto(event, 'right')">
+            <small id="rightPhotoStatus"
+                  class="roomPhotoStatus">未選択</small>
+          </label>
+          <!-- 天井 -->
+          <label class="roomPhotoButton">
+            <span>天井</span>
+            <input type="file"
+                  id="ceilingPhoto"
+                  accept="image/*"
+                  onchange="selectRoomPhoto(event, 'ceiling')">
+            <small id="ceilingPhotoStatus"
+                  class="roomPhotoStatus">未選択</small>
+          </label>
+          <!-- 床 -->
+          <label class="roomPhotoButton">
+            <span>床</span>
+            <input type="file"
+                  id="floorPhoto"
+                  accept="image/*"
+                  onchange="selectRoomPhoto(event, 'floor')">
+            <small id="floorPhotoStatus"
+                  class="roomPhotoStatus">未選択</small>
+          </label>
+        </div>
+        <!-- 写真反映ボタン -->
+        <button id="applyRoomPhotosButton"
+                onclick="applyRoomPhotos()"
+                disabled>
+          写真を反映
+        </button>
+        <p id="roomPhotoMessage">
+          写真を選択してください
+        </p>
       </div>
       <!-- ライト選択ページ -->
       <div id="lightSelectionUI" style="display:none;">
@@ -702,6 +897,9 @@
             src="テープライト.png"
             alt="テープライト"
           >
+        </button>
+        <button class="lightButton" onclick="addSmartBulb()">
+          <div>スマートライト</div>
         </button>
       </div>
       <!-- プレート設定ページ -->
@@ -928,10 +1126,10 @@
         <label>向き</label>
         <br>
         <div class="movingDirectionButtons">
-          <button onclick="setMovingDirection('left')">左</button>
-          <button onclick="setMovingDirection('front')">前</button>
-          <button onclick="setMovingDirection('right')">右</button>
-          <button onclick="setMovingDirection('back')">後</button>
+          <button onclick="setTapeDirection('left')">左</button>
+          <button onclick="setTapeDirection('front')">前</button>
+          <button onclick="setTapeDirection('right')">右</button>
+          <button onclick="setTapeDirection('back')">後</button>
         </div><br>
         <input
          type="range"
@@ -1110,6 +1308,7 @@ function getDMXLightNumber(obj) {
   return number;
 }
 let tapeLightCount=0;
+let smartBulbCount = 0;
 let isDraggingKeyframe = false;
 let movedKeyframe = false;
 let justDraggedKeyframe = false;
@@ -1118,6 +1317,7 @@ let lastHueSentKeyframe = null;
 let cameraYaw = 0;
 let cameraPitch = 0;
 let cameraDistance = 8;
+let cameraTarget = new THREE.Vector3(0, 0, 0);
 const TRACK_HEIGHT = 80;
 const KEYFRAME_TOP_OFFSET = 34;
 let timelineDuration = 60; // タイムライン長
@@ -1131,6 +1331,57 @@ let roomDepth = 8;   // 縦
 let roomHeight = 3;  // 高さ
 const ROOM_SCALE = 2.5;
 let roomObjects = [];
+// 椅子・柱の管理
+let furnitureObjects = [];
+let draggingFurniture = null;
+const furnitureDragPlane = new THREE.Plane();
+const furnitureDragOffset = new THREE.Vector3();
+//部屋の写真管理
+// 選択した写真（まだ反映していないもの）
+let selectedRoomPhotos = {
+  front: null,back: null,left: null,
+  right: null,ceiling: null,floor: null
+};
+// 3D空間に反映済みの写真
+let roomTextures = {
+  front: null,back: null,left: null,
+  right: null,ceiling: null,floor: null
+};
+// 160cmの人物サイズ確認用の棒
+function createHeightReference() {
+  // 棒の高さと太さ（単位：m）
+  const height = 1.6 * ROOM_SCALE;
+  const radius = 0.15 * ROOM_SCALE;
+  // 棒の形状
+  const geometry = new THREE.CylinderGeometry(
+    radius,
+    radius,
+    height,
+    24
+  );
+
+  // 棒の色
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xaaaaaa,
+    roughness: 0.8
+  });
+
+  // 棒を作成
+  const heightReference = new THREE.Mesh(
+    geometry,
+    material
+  );
+
+  // 床の中央に設置
+  heightReference.position.set(
+    0,
+    height / 2,
+    0
+  );
+
+  // 3D空間に追加
+  scene.add(heightReference);
+}
 let planeMode = false; // プレーン選択モードかどうか
 let wallBlocks = [];   // 表示するブロック
 let selectedBlocks = []; // 選択されたブロック
@@ -1140,11 +1391,26 @@ let platePowerOn = false;// プレートの移動制限（初期状態はOFF）
 // 前回の描画時刻
 let lastAnimationTime = performance.now();
 init();
-loadProject();
+// 保存データを読み込む
+const furnitureRestored = loadProject();
+// 家具の保存データがない場合のみ初期配置
+if (!furnitureRestored) {
+  // 椅子
+  createChairs();
+  // 柱
+  createPillars();
+  // グランドピアノ
+  createGrandPiano(-1.3, -2.2, Math.PI * 1.5);
+  // 人物
+  createPeople();
+}
+// 部屋サイズに合わせて家具を調整
+updateFurnitureForRoomSize();
 createTimelineRuler();
 updateTimelineHeight();
 syncTimelineScroll();
 animate();
+
 
 function init() {
   scene = new THREE.Scene();
@@ -1153,8 +1419,21 @@ function init() {
   camera = new THREE.PerspectiveCamera(
     75,sceneArea.clientWidth / sceneArea.clientHeight,0.1,1000
   );
-  camera.position.set(3, 3, 5);
-  camera.lookAt(0, 0, 0);
+  camera.position.set(9, 9, 15);
+  camera.lookAt(cameraTarget);
+
+  // カメラの初期位置に合わせて距離・角度を設定
+  const cameraOffset = camera.position.clone()
+    .sub(cameraTarget);
+
+  cameraDistance = cameraOffset.length();
+  cameraYaw = Math.atan2(
+    cameraOffset.x,
+    cameraOffset.z
+  );
+  cameraPitch = Math.asin(
+    cameraOffset.y / cameraDistance
+  );
   renderer = new THREE.WebGLRenderer();
   renderer.setSize(
     sceneArea.clientWidth,sceneArea.clientHeight
@@ -1175,13 +1454,8 @@ function init() {
   );
   sphere.position.copy(light.position);
   scene.add(sphere);
-  // テスト箱
-  const box = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0xff0000 })
-  );
-  box.position.y = 0.5;
-  scene.add(box);
+  // 黄色い球体を非表示にする
+  sphere.visible = false;
   renderer.domElement.addEventListener("mousedown", onMouseDown);
   window.addEventListener("mousemove", onMouseMove);
   window.addEventListener("mouseup", onMouseUp);
@@ -1214,27 +1488,106 @@ function init() {
     }
     updateSelectedKeyframeUI();
   }
+  // 📷 カメラ操作モード
   document
-  .getElementById("cameraModeButton")
-  .addEventListener("click", () => {controlMode = "camera";
-    document
-      .getElementById("cameraModeButton")
-      .classList.add("active");
-    document
-      .getElementById("objectModeButton")
-      .classList.remove("active");
-  });
+    .getElementById("cameraModeButton")
+    .addEventListener("click", () => {
+      controlMode = "camera";
+
+      // 現在のカメラ位置から角度を取得
+      const offset = camera.position.clone()
+        .sub(cameraTarget);
+
+      cameraDistance = offset.length();
+
+      cameraYaw = Math.atan2(offset.x, offset.z);
+
+      cameraPitch = Math.asin(
+        THREE.MathUtils.clamp(
+          offset.y / Math.max(cameraDistance, 0.001),
+          -1,
+          1
+        )
+      );
+
+      document.getElementById("cameraModeButton")
+        .classList.add("active");
+
+      document.getElementById("handModeButton")
+        .classList.remove("active");
+
+      document.getElementById("objectModeButton")
+        .classList.remove("active");
+      document.getElementById("furnitureModeButton")
+        .classList.remove("active");
+
+      draggingFurniture = null;
+      isDragging = false;
+
+      renderer.domElement.style.cursor = "default";
+    });
+
+  // ✋ 画面移動モード
   document
-  .getElementById("objectModeButton")
-  .addEventListener("click", () => {
-    controlMode = "object";
-    document
-      .getElementById("objectModeButton")
-      .classList.add("active");
-    document
-      .getElementById("cameraModeButton")
-      .classList.remove("active");
-  });
+    .getElementById("handModeButton")
+    .addEventListener("click", () => {
+      controlMode = "hand";
+
+      document.getElementById("handModeButton")
+        .classList.add("active");
+
+      document.getElementById("cameraModeButton")
+        .classList.remove("active");
+
+      document.getElementById("objectModeButton")
+        .classList.remove("active");
+      document.getElementById("furnitureModeButton")
+        .classList.remove("active");
+
+      draggingFurniture = null;
+      isDragging = false;
+
+      renderer.domElement.style.cursor = "grab";
+    });
+
+  // 💡 ライト操作モード
+  document
+    .getElementById("objectModeButton")
+    .addEventListener("click", () => {
+      controlMode = "object";
+
+      document.getElementById("objectModeButton")
+        .classList.add("active");
+
+      document.getElementById("cameraModeButton")
+        .classList.remove("active");
+
+      document.getElementById("handModeButton")
+        .classList.remove("active");
+      document.getElementById("furnitureModeButton")
+        .classList.remove("active");
+      draggingFurniture = null;
+      isDragging = false;
+            renderer.domElement.style.cursor = "default";
+    });
+
+  // 📦 家具操作モード
+  document
+    .getElementById("furnitureModeButton")
+    .addEventListener("click", () => {
+      controlMode = "furniture";
+      isDragging = false;
+      draggingFurniture = null;
+      document.getElementById("furnitureModeButton")
+        .classList.add("active");
+      document.getElementById("cameraModeButton")
+        .classList.remove("active");
+      document.getElementById("handModeButton")
+        .classList.remove("active");
+      document.getElementById("objectModeButton")
+        .classList.remove("active");
+      renderer.domElement.style.cursor = "grab";
+    });
 }
 
 // 描画
@@ -1296,86 +1649,1052 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+//部屋の各面の材質を作成
+function createRoomMaterial(surface, defaultColor) {
+  const texture = roomTextures[surface];
+  return new THREE.MeshStandardMaterial({
+    color: texture ? 0xffffff : defaultColor,
+    map: texture,roughness: 0.9,side: THREE.FrontSide
+  });
+}
+
+// =========================
+// 椅子の作成
+// =========================
+function createChair(x, z, rotationY = 0) {
+
+  const s = ROOM_SCALE;
+
+  // 椅子全体をまとめるグループ
+  const chair = new THREE.Group();
+
+  // 椅子のサイズ（m）
+  const chairWidth = 0.45;
+  const chairDepth = 0.45;
+  const seatHeight = 0.45;
+  const seatThickness = 0.05;
+  const legThickness = 0.03;
+  const chairHeight = 0.85;
+
+  // 座面・背もたれの材質
+  const seatMaterial = new THREE.MeshStandardMaterial({
+    color: 0x333333,
+    roughness: 0.8
+  });
+
+  // 脚の材質
+  const legMaterial = new THREE.MeshStandardMaterial({
+    color: 0x888888,
+    roughness: 0.7
+  });
+
+  // 椅子の部品を作成
+  function addPart(
+    width, height, depth,
+    px, py, pz,
+    material
+  ) {
+
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(
+        width * s,
+        height * s,
+        depth * s
+      ),
+      material
+    );
+
+    mesh.position.set(
+      px * s,
+      py * s,
+      pz * s
+    );
+
+    chair.add(mesh);
+  }
+
+  // 座面
+  addPart(
+    chairWidth,
+    seatThickness,
+    chairDepth,
+    0,
+    seatHeight - seatThickness / 2,
+    0,
+    seatMaterial
+  );
+  // 4本の脚
+  const legHeight = seatHeight - seatThickness;
+  const legX = chairWidth / 2 - 0.04;
+  const legZ = chairDepth / 2 - 0.04;
+  for (const lx of [-legX, legX]) {
+    for (const lz of [-legZ, legZ]) {
+      addPart(
+        legThickness,
+        legHeight,
+        legThickness,
+        lx,
+        legHeight / 2,
+        lz,
+        legMaterial
+      );
+    }
+  }
+  // 背もたれを支える棒
+  const supportHeight = chairHeight - seatHeight;
+  for (const lx of [-legX, legX]) {
+    addPart(
+      legThickness,
+      supportHeight,
+      legThickness,
+      lx,
+      seatHeight + supportHeight / 2,
+      -legZ,
+      legMaterial
+    );
+  }
+  // 背もたれ
+  addPart(
+    chairWidth,
+    0.25,
+    0.04,
+    0,
+    chairHeight - 0.125,
+    -legZ,
+    seatMaterial
+  );
+  // 椅子全体の位置
+  chair.position.set(
+    x * s,
+    0,
+    z * s
+  );
+  // 椅子全体の向き
+  chair.rotation.y = rotationY;
+  // 家具情報
+  chair.userData.type = "chair";
+  chair.userData.name = "椅子";
+  chair.userData.halfWidth = chairWidth * s / 2;
+  chair.userData.halfDepth = chairDepth * s / 2;
+  // 3D空間に追加
+  scene.add(chair);
+  // 家具の配列に登録
+  furnitureObjects.push(chair);
+  return chair;
+}
+
+// =========================
+// 椅子10脚の初期配置
+// =========================
+function createChairs() {
+
+  // 2列 × 5脚
+  const rows = 2;
+  const columns = 5;
+
+  // 椅子同士の間隔（m）
+  const spacingX = 0.65;
+  const spacingZ = 0.90;
+
+  // 椅子全体の中心位置
+  const centerX = 0;
+  const centerZ = roomDepth * 0.25;
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+
+      const x =
+        centerX +
+        (col - (columns - 1) / 2) * spacingX;
+
+      const z =
+        centerZ +
+        (row - (rows - 1) / 2) * spacingZ;
+
+      const chair = createChair(x, z, 0);
+
+      // 椅子ごとに名前を付ける
+      chair.userData.name =
+        "椅子" + (row * columns + col + 1);
+    }
+  }
+}
+
+// =========================
+// 四角い柱の作成
+// =========================
+function createPillar(x, z) {
+
+  const s = ROOM_SCALE;
+
+  // 柱全体のグループ
+  const pillar = new THREE.Group();
+
+  // 柱のサイズ（m）
+  const pillarWidth = 0.4;
+  const pillarDepth = 0.4;
+  const pillarHeight = roomHeight;
+
+  // 柱の形状
+  const pillarBody = new THREE.Mesh(
+    new THREE.BoxGeometry(
+      pillarWidth * s,
+      pillarHeight * s,
+      pillarDepth * s
+    ),
+    new THREE.MeshStandardMaterial({
+      color: 0xd8d8d8,
+      roughness: 0.9
+    })
+  );
+
+  // 床から天井まで伸ばす
+  pillarBody.position.y = pillarHeight * s / 2;
+
+  pillar.add(pillarBody);
+
+  // 柱全体の位置
+  pillar.position.set(
+    x * s,
+    0,
+    z * s
+  );
+
+  // 家具情報
+  pillar.userData.type = "pillar";
+  pillar.userData.name = "柱";
+  pillar.userData.halfWidth = pillarWidth * s / 2;
+  pillar.userData.halfDepth = pillarDepth * s / 2;
+  pillar.userData.body = pillarBody;
+
+  // 3D空間に追加
+  scene.add(pillar);
+
+  // 家具の配列に登録
+  furnitureObjects.push(pillar);
+
+  return pillar;
+}
+
+// =========================
+// 柱2本の初期配置
+// =========================
+function createPillars() {
+
+  const pillarX = roomWidth * 0.25;
+  const pillarZ = 0;
+
+  // 左側の柱
+  const leftPillar = createPillar(
+    -pillarX,
+    pillarZ
+  );
+
+  leftPillar.userData.name = "柱1";
+
+  // 右側の柱
+  const rightPillar = createPillar(
+    pillarX,
+    pillarZ
+  );
+
+  rightPillar.userData.name = "柱2";
+}
+
+// =========================
+// グランドピアノの作成
+// =========================
+function createGrandPiano(x, z, rotationY = 0) {
+
+  const s = ROOM_SCALE;
+
+  // ピアノ全体のグループ
+  const piano = new THREE.Group();
+
+  // ピアノのサイズ（m）
+  const pianoWidth = 1.5;
+  const pianoDepth = 1.8;
+
+  // 材質
+  const blackMaterial = new THREE.MeshStandardMaterial({
+    color: 0x181818,
+    roughness: 0.35,
+    metalness: 0.1
+  });
+
+  const whiteKeyMaterial = new THREE.MeshStandardMaterial({
+    color: 0xf5f5f5,
+    roughness: 0.5
+  });
+
+  const blackKeyMaterial = new THREE.MeshStandardMaterial({
+    color: 0x080808,
+    roughness: 0.5
+  });
+
+  const goldMaterial = new THREE.MeshStandardMaterial({
+    color: 0xc4a052,
+    roughness: 0.4,
+    metalness: 0.6
+  });
+
+  // 四角い部品を作成する関数
+  function addPart(
+    width, height, depth,
+    px, py, pz,
+    material
+  ) {
+
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(
+        width * s,
+        height * s,
+        depth * s
+      ),
+      material
+    );
+
+    mesh.position.set(
+      px * s,
+      py * s,
+      pz * s
+    );
+
+    piano.add(mesh);
+
+    return mesh;
+  }
+
+  // =========================
+  // ピアノ本体の曲線形状
+  // =========================
+  const shape = new THREE.Shape();
+
+  shape.moveTo(-0.75, -0.65);
+
+  shape.lineTo(0.75, -0.65);
+
+  shape.lineTo(0.75, -0.30);
+
+  shape.bezierCurveTo(
+    0.75, 0.05,
+    0.25, 0.10,
+    0.25, 0.45
+  );
+
+  shape.bezierCurveTo(
+    0.25, 0.80,
+    -0.05, 0.90,
+    -0.30, 0.90
+  );
+
+  shape.bezierCurveTo(
+    -0.60, 0.90,
+    -0.75, 0.65,
+    -0.75, 0.35
+  );
+
+  shape.lineTo(-0.75, -0.65);
+
+  shape.closePath();
+
+  // 本体に厚みを付ける
+  const bodyGeometry = new THREE.ExtrudeGeometry(
+    shape,
+    {
+      depth: 0.23,
+      bevelEnabled: false,
+      curveSegments: 32
+    }
+  );
+
+  bodyGeometry.rotateX(-Math.PI / 2);
+
+  bodyGeometry.scale(s, s, s);
+
+  const body = new THREE.Mesh(
+    bodyGeometry,
+    blackMaterial
+  );
+
+  body.position.y = 0.77 * s;
+
+  piano.add(body);
+
+  // =========================
+  // 鍵盤部分の土台
+  // =========================
+  addPart(
+    1.5, 0.10, 0.25,
+    0, 0.82, 0.775,
+    blackMaterial
+  );
+
+  // 鍵盤の左右の枠
+  for (const side of [-1, 1]) {
+
+    addPart(
+      0.06, 0.10, 0.25,
+      side * 0.72, 0.88, 0.775,
+      blackMaterial
+    );
+  }
+
+  // =========================
+  // 白鍵（52鍵）
+  // =========================
+  const whiteKeyCount = 52;
+  const keyboardWidth = 1.35;
+  const keyWidth = keyboardWidth / whiteKeyCount;
+
+  for (let i = 0; i < whiteKeyCount; i++) {
+
+    const keyX =
+      -keyboardWidth / 2 +
+      keyWidth * (i + 0.5);
+
+    addPart(
+      keyWidth * 0.94,
+      0.025,
+      0.21,
+      keyX,
+      0.885,
+      0.775,
+      whiteKeyMaterial
+    );
+  }
+
+  // =========================
+  // 黒鍵（36鍵）
+  // =========================
+  for (let i = 0; i < whiteKeyCount - 1; i++) {
+
+    const pattern = i % 7;
+
+    if (pattern === 1 || pattern === 4) {
+      continue;
+    }
+
+    const keyX =
+      -keyboardWidth / 2 +
+      keyWidth * (i + 1);
+
+    addPart(
+      keyWidth * 0.60,
+      0.035,
+      0.13,
+      keyX,
+      0.915,
+      0.735,
+      blackKeyMaterial
+    );
+  }
+
+  // =========================
+  // ピアノの脚（3本）
+  // =========================
+  const legPositions = [
+    [-0.60, 0.65],
+    [ 0.60, 0.65],
+    [-0.30, -0.70]
+  ];
+
+  legPositions.forEach(([lx, lz]) => {
+
+    addPart(
+      0.10, 0.77, 0.10,
+      lx, 0.385, lz,
+      blackMaterial
+    );
+  });
+
+  // =========================
+  // ペダル部分
+  // =========================
+  addPart(
+    0.05, 0.65, 0.05,
+    -0.12, 0.40, 0.48,
+    blackMaterial
+  );
+
+  addPart(
+    0.05, 0.65, 0.05,
+    0.12, 0.40, 0.48,
+    blackMaterial
+  );
+
+  addPart(
+    0.30, 0.08, 0.15,
+    0, 0.08, 0.48,
+    blackMaterial
+  );
+
+  // 3つのペダル
+  for (const px of [-0.08, 0, 0.08]) {
+
+    addPart(
+      0.04, 0.025, 0.14,
+      px, 0.08, 0.60,
+      goldMaterial
+    );
+  }
+
+  // =========================
+  // 譜面台
+  // =========================
+  const musicStand = addPart(
+    0.65, 0.23, 0.035,
+    0, 1.10, 0.43,
+    blackMaterial
+  );
+
+  musicStand.rotation.x = -Math.PI / 12;
+
+  // =========================
+  // ピアノ全体の位置・向き
+  // =========================
+  piano.position.set(
+    x * s,
+    0,
+    z * s
+  );
+
+  piano.rotation.y = rotationY;
+
+  // 家具情報
+  piano.userData.type = "grandPiano";
+  piano.userData.name = "グランドピアノ";
+
+  piano.userData.halfWidth =
+    pianoWidth * s / 2;
+
+  piano.userData.halfDepth =
+    pianoDepth * s / 2;
+
+  // 3D空間に追加
+  scene.add(piano);
+
+  // 家具の配列に登録
+  furnitureObjects.push(piano);
+
+  return piano;
+}
+
+// =========================
+// 人物モデルの作成
+// =========================
+function createPerson(x, z, rotationY = 0) {
+
+  const s = ROOM_SCALE;
+
+  // 人物全体のグループ
+  const person = new THREE.Group();
+
+  // 材質
+  const skinMaterial = new THREE.MeshStandardMaterial({
+    color: 0xbcbcbc,
+    roughness: 0.8
+  });
+
+  const shirtMaterial = new THREE.MeshStandardMaterial({
+    color: 0x999999,
+    roughness: 0.8
+  });
+
+  const pantsMaterial = new THREE.MeshStandardMaterial({
+    color: 0x555555,
+    roughness: 0.8
+  });
+
+  const shoeMaterial = new THREE.MeshStandardMaterial({
+    color: 0x333333,
+    roughness: 0.8
+  });
+
+  // 球体・楕円体の部品を作成
+  function addEllipsoid(
+    width, height, depth,
+    px, py, pz,
+    material
+  ) {
+
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 16),
+      material
+    );
+
+    mesh.scale.set(
+      width * s / 2,
+      height * s / 2,
+      depth * s / 2
+    );
+
+    mesh.position.set(
+      px * s,
+      py * s,
+      pz * s
+    );
+
+    person.add(mesh);
+
+    return mesh;
+  }
+
+  // 円柱状の部品を作成
+  function addCylinder(
+    topRadius, bottomRadius, height,
+    px, py, pz,
+    material
+  ) {
+
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        topRadius * s,
+        bottomRadius * s,
+        height * s,
+        20
+      ),
+      material
+    );
+
+    mesh.position.set(
+      px * s,
+      py * s,
+      pz * s
+    );
+
+    person.add(mesh);
+
+    return mesh;
+  }
+
+  // =========================
+  // 頭
+  // =========================
+  addEllipsoid(
+    0.19, 0.23, 0.20,
+    0, 1.485, 0,
+    skinMaterial
+  );
+
+  // 首
+  addCylinder(
+    0.045, 0.055, 0.10,
+    0, 1.34, 0,
+    skinMaterial
+  );
+
+  // =========================
+  // 胴体
+  // =========================
+  addEllipsoid(
+    0.36, 0.48, 0.23,
+    0, 1.12, 0,
+    shirtMaterial
+  );
+
+  // 腰
+  addEllipsoid(
+    0.30, 0.22, 0.22,
+    0, 0.86, 0,
+    pantsMaterial
+  );
+
+  // =========================
+  // 左右の腕
+  // =========================
+  for (const side of [-1, 1]) {
+
+    // 肩
+    addEllipsoid(
+      0.12, 0.14, 0.14,
+      side * 0.18, 1.28, 0,
+      shirtMaterial
+    );
+
+    // 上腕
+    const upperArm = addCylinder(
+      0.055, 0.045, 0.26,
+      side * 0.21, 1.15, 0,
+      shirtMaterial
+    );
+
+    upperArm.rotation.z = side * 0.10;
+
+    // 前腕
+    addCylinder(
+      0.045, 0.035, 0.25,
+      side * 0.23, 0.90, 0,
+      skinMaterial
+    );
+
+    // 手
+    addEllipsoid(
+      0.075, 0.13, 0.065,
+      side * 0.23, 0.73, 0,
+      skinMaterial
+    );
+  }
+
+  // =========================
+  // 左右の脚
+  // =========================
+  for (const side of [-1, 1]) {
+
+    // 太もも
+    addCylinder(
+      0.075, 0.06, 0.40,
+      side * 0.085, 0.65, 0,
+      pantsMaterial
+    );
+
+    // すね
+    addCylinder(
+      0.06, 0.045, 0.38,
+      side * 0.085, 0.27, 0,
+      pantsMaterial
+    );
+
+    // 靴
+    addEllipsoid(
+      0.13, 0.10, 0.25,
+      side * 0.085, 0.05, 0.05,
+      shoeMaterial
+    );
+  }
+
+  // =========================
+  // 人物全体の位置・向き
+  // =========================
+  person.position.set(
+    x * s,
+    0,
+    z * s
+  );
+
+  person.rotation.y = rotationY;
+
+  // 家具情報
+  person.userData.type = "person";
+  person.userData.name = "人物";
+
+  person.userData.halfWidth = 0.28 * s;
+  person.userData.halfDepth = 0.18 * s;
+
+  // 3D空間に追加
+  scene.add(person);
+
+  // 家具の配列に登録
+  furnitureObjects.push(person);
+
+  return person;
+}
+
+// =========================
+// 人物2人の初期配置
+// =========================
+function createPeople() {
+
+  // 人物1
+  const person1 = createPerson(
+    -1.3,
+    -0.9,
+    Math.PI
+  );
+
+  person1.userData.name = "人物1";
+
+  // 人物2
+  const person2 = createPerson(
+    1.0,
+    -2.0,
+    0
+  );
+
+  person2.userData.name = "人物2";
+}
+
+// =========================
+// 部屋サイズ変更時の家具調整
+// =========================
+function updateFurnitureForRoomSize() {
+
+  const halfW = roomWidth * ROOM_SCALE / 2;
+  const halfD = roomDepth * ROOM_SCALE / 2;
+
+  furnitureObjects.forEach(obj => {
+
+    // 柱の場合は高さを変更
+    if (obj.userData.type === "pillar") {
+
+      const body = obj.userData.body;
+
+      if (body) {
+
+        const height = roomHeight * ROOM_SCALE;
+
+        // 古い形状を解放
+        body.geometry.dispose();
+
+        // 新しい高さの柱を作成
+        body.geometry = new THREE.BoxGeometry(
+          obj.userData.halfWidth * 2,
+          height,
+          obj.userData.halfDepth * 2
+        );
+
+        body.position.y = height / 2;
+      }
+    }
+
+    // 家具が壁の外に出ないようにする
+    const limitX = Math.max(
+      0,
+      halfW - obj.userData.halfWidth
+    );
+
+    const limitZ = Math.max(
+      0,
+      halfD - obj.userData.halfDepth
+    );
+
+    obj.position.x = THREE.MathUtils.clamp(
+      obj.position.x,
+      -limitX,
+      limitX
+    );
+
+    obj.position.z = THREE.MathUtils.clamp(
+      obj.position.z,
+      -limitZ,
+      limitZ
+    );
+
+    obj.position.y = 0;
+  });
+}
+
 function createRoom() {
   // 前の部屋を削除
   roomObjects.forEach(obj => {
     scene.remove(obj);
+    // 不要になった形状と材質を解放
+    obj.geometry.dispose();
+    obj.material.dispose();
   });
   roomObjects = [];
+  // 部屋のサイズ
   const visualWidth = roomWidth * ROOM_SCALE;
   const visualDepth = roomDepth * ROOM_SCALE;
   const visualHeight = roomHeight * ROOM_SCALE;
   const halfW = visualWidth / 2;
   const halfD = visualDepth / 2;
-  // 床
+  //床
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(visualWidth, visualDepth),
-    new THREE.MeshStandardMaterial({
-      color: 0x5b3a29,
-      roughness: 0.9
-    })
+    createRoomMaterial("floor", 0x5b3a29)
   );
   floor.rotation.x = -Math.PI / 2;
+  floor.userData.photoSurface = "floor";
   scene.add(floor);
   roomObjects.push(floor);
-  const upperWallMaterial =
-    new THREE.MeshStandardMaterial({color: 0xf2eadf});
-  const lowerWallMaterial =
-    new THREE.MeshStandardMaterial({color: 0xc8b79f});
-  const ceilingMaterial =
-    new THREE.MeshStandardMaterial({color: 0xf5f5f0});
-  // 後ろ壁
+  //後ろ壁
   const backWall = new THREE.Mesh(
     new THREE.PlaneGeometry(visualWidth, visualHeight),
-    upperWallMaterial
+    createRoomMaterial("back", 0xf2eadf)
   );
   backWall.position.set(0, visualHeight / 2, -halfD);
   backWall.userData.surface = "wall";
   backWall.userData.wallSide = "back";
+  backWall.userData.photoSurface = "back";
   scene.add(backWall);
   roomObjects.push(backWall);
-  // 前壁
+  //前壁
   const frontWall = new THREE.Mesh(
     new THREE.PlaneGeometry(visualWidth, visualHeight),
-    upperWallMaterial
+    createRoomMaterial("front", 0xf2eadf)
   );
   frontWall.rotation.y = Math.PI;
   frontWall.position.set(0, visualHeight / 2, halfD);
   frontWall.userData.surface = "wall";
   frontWall.userData.wallSide = "front";
+  frontWall.userData.photoSurface = "front";
   scene.add(frontWall);
   roomObjects.push(frontWall);
-  // 左壁
+  //左壁
   const leftWall = new THREE.Mesh(
     new THREE.PlaneGeometry(visualDepth, visualHeight),
-    upperWallMaterial
+    createRoomMaterial("left", 0xf2eadf)
   );
   leftWall.rotation.y = Math.PI / 2;
   leftWall.position.set(-halfW, visualHeight / 2, 0);
   leftWall.userData.surface = "wall";
   leftWall.userData.wallSide = "left";
+  leftWall.userData.photoSurface = "left";
   scene.add(leftWall);
   roomObjects.push(leftWall);
-  // 右壁
+  //右壁
   const rightWall = new THREE.Mesh(
     new THREE.PlaneGeometry(visualDepth, visualHeight),
-    upperWallMaterial
+    createRoomMaterial("right", 0xf2eadf)
   );
   rightWall.rotation.y = -Math.PI / 2;
   rightWall.position.set(halfW, visualHeight / 2, 0);
   rightWall.userData.surface = "wall";
   rightWall.userData.wallSide = "right";
+  rightWall.userData.photoSurface = "right";
   scene.add(rightWall);
   roomObjects.push(rightWall);
-  // 天井
+  //天井
   const ceiling = new THREE.Mesh(
     new THREE.PlaneGeometry(visualWidth, visualDepth),
-    ceilingMaterial
+    createRoomMaterial("ceiling", 0xf5f5f0)
   );
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.y = visualHeight;
+  ceiling.userData.photoSurface = "ceiling";
   scene.add(ceiling);
   roomObjects.push(ceiling);
+}
+
+//部屋の写真を選択
+function selectRoomPhoto(event, surface) {
+  const file = event.target.files[0];
+  // ファイルが選択されていない場合
+  if (!file) return;
+  // 画像ファイルか確認
+  if (!file.type.startsWith("image/")) {
+    alert("画像ファイルを選択してください");
+    event.target.value = "";
+    return;
+  }
+  // 選択した写真を一時保存
+  selectedRoomPhotos[surface] = file;
+  // 選択状態の表示を変更
+  const status = document.getElementById(surface + "PhotoStatus");
+  status.textContent = "選択済み";
+  status.className = "roomPhotoStatus selected";
+  // 写真反映ボタンを押せるようにする
+  document.getElementById(
+    "applyRoomPhotosButton").disabled = false;
+  // 選択済みの写真の枚数を確認
+  const count = Object.values(
+    selectedRoomPhotos).filter(file => file !== null).length;
+  document.getElementById(
+    "roomPhotoMessage").textContent = count + "面の写真が反映待ちです";
+  // 同じ写真を再選択できるようにする
+  event.target.value = "";
+}
+
+//写真をThree.jsのテクスチャに変換
+function loadRoomTexture(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    // ファイルの読み込みが完了したとき
+    reader.onload = function(event) {
+      const imageData = event.target.result;
+      const loader = new THREE.TextureLoader();
+      loader.load(imageData,
+        function(texture) {
+          // 写真の色の設定
+          texture.encoding = THREE.sRGBEncoding;
+          // 写真を繰り返し表示しない
+          texture.wrapS = THREE.ClampToEdgeWrapping;
+          texture.wrapT = THREE.ClampToEdgeWrapping;
+          texture.needsUpdate = true;
+          console.log(
+            "テクスチャ読み込み成功",
+            file.name,texture.image.width,texture.image.height
+          );
+          resolve(texture);
+        },
+        undefined,
+        function(error) {
+          console.error("画像変換エラー", error);
+          reject(new Error("画像をテクスチャに変換できませんでした"));
+        }
+      );
+    };
+    // ファイルの読み込みに失敗したとき
+    reader.onerror = function() {
+      reject(new Error("画像ファイルを読み込めませんでした"));
+    };
+    // 画像ファイルをデータとして読み込む
+    reader.readAsDataURL(file);
+  });
+}
+
+//選択した写真を3D空間に反映
+async function applyRoomPhotos() {
+  const button = document.getElementById("applyRoomPhotosButton");
+  const message = document.getElementById("roomPhotoMessage");
+  const inputs = document.querySelectorAll(
+    '.roomPhotoGrid input[type="file"]'
+  );
+  // 読み込み中は操作を無効にする
+  button.disabled = true;
+  inputs.forEach(input => input.disabled = true);
+  message.textContent = "写真を読み込み中...";
+  let successCount = 0;
+  let failedCount = 0;
+  // 6面を順番に確認
+  for (const surface of Object.keys(selectedRoomPhotos)) {
+    const file = selectedRoomPhotos[surface];
+    // 写真が選択されていない面は変更しない
+    if (!file) continue;
+    try {
+      // 写真を読み込む
+      const texture = await loadRoomTexture(file);
+      // 現在の3D空間から対象の面を探す
+      const mesh = roomObjects.find(obj =>
+        obj.userData.photoSurface === surface
+      );
+      if (!mesh) {
+        texture.dispose();
+        throw new Error("対象の面が見つかりません");
+      }
+      // 前の写真を記憶
+      const oldTexture = roomTextures[surface];
+      // 新しい写真を保存
+      roomTextures[surface] = texture;
+      // 既存の壁・床・天井の材質だけを変更
+      mesh.material.map = texture;
+      mesh.material.color.setHex(0xffffff);
+      mesh.material.needsUpdate = true;
+      // 古い写真を解放
+      if (oldTexture) {oldTexture.dispose();}
+      // 一時保存した写真を解除
+      selectedRoomPhotos[surface] = null;
+      // 状態表示を変更
+      const status = document.getElementById(surface + "PhotoStatus");
+      status.textContent = "反映済み";
+      status.className = "roomPhotoStatus applied";
+      successCount++;
+    } catch (error) {
+      console.error(
+        surface + "の写真読み込み失敗",error
+      );
+      console.log("ファイル名:", file.name);
+      console.log("ファイル形式:", file.type);
+      console.log("ファイルサイズ:", file.size);
+      alert(
+        surface + "の写真反映に失敗しました\n\n" +
+        "ファイル名：" + file.name + "\n" +
+        "エラー内容：" + error.message
+      );
+      failedCount++;
+    }
+  }
+  // 読み込み結果を表示
+  message.textContent =successCount + "面の写真を反映しました";
+  if (failedCount > 0) {
+    message.textContent +="（" + failedCount + "面の読み込みに失敗）";
+  }
+  // 写真選択を再び有効にする
+  inputs.forEach(input => input.disabled = false);
+  // 反映待ちの写真がある場合だけボタンを有効化
+  button.disabled = !Object.values(
+    selectedRoomPhotos).some(file => file !== null);
 }
 
 function createTimelineRuler() {
@@ -1470,9 +2789,109 @@ function addTrackLabel(name, row) {
   const label = document.createElement("div");
   label.className = "trackLabel";
   label.textContent = name;
+  // 対応するライト名を保存
+  label.dataset.target = name;
   label.style.top = (row * TRACK_HEIGHT) + "px";
   label.style.position = "absolute";
+  // ラベルをクリックしたとき
+  label.addEventListener("click", function(event) {
+    event.stopPropagation();
+    selectObjectFromTrackLabel(name);
+  });
+  // ラベルのダブルクリックで●を追加させない
+  label.addEventListener("dblclick", function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+  });
   document.getElementById("trackLabels").appendChild(label);
+}
+
+// タイムラインのラベルからライトを選択
+function selectObjectFromTrackLabel(name) {
+  // 対応するライトを探す
+  const targetObject = objects.find(obj =>
+    obj.userData.name === name
+  );
+  if (!targetObject) return;
+  // 前回選択していたライトの黄色枠を解除
+  if (selectedObject && selectedObject !== targetObject) {
+    removeOutline(selectedObject);
+  }
+  // キーフレームの選択を解除
+  if (selectedKeyframe) {
+    selectedKeyframe.classList.remove("selectedKeyframe");
+  }
+  selectedKeyframe = null;
+  isEditingKeyframe = false;
+  // 対応するライトを選択
+  selectedObject = targetObject;
+  // 右側UIを更新
+  updateSelectedKeyframeUI();
+  showObjectUI(selectedObject);
+  // 現在のライトの色をUIに反映
+  document.getElementById("colorPicker").value =
+    selectedObject.userData.lightColor;
+  // 3D画面のライトに黄色枠を追加
+  addOutline(selectedObject);
+  // タイムラインの選択状態を更新
+  syncSelectedTrack();
+}
+
+// ① 選択中のラベルと行全体を黄色枠で表示
+function updateSelectedTrackHighlight() {
+  const inner = document.getElementById("keyframeInner");
+  // 前回の行全体の黄色枠を削除
+  inner.querySelectorAll(".selectedTrackRow").forEach(row => {
+    row.remove();
+  });
+  // 選択中のラベルを黄色枠で表示
+  document.querySelectorAll(".trackLabel").forEach(label => {
+    const isSelected = selectedObject &&
+      label.dataset.target === selectedObject.userData.name;
+    label.classList.toggle("selectedTrack", !!isSelected);
+  });
+  // ライトが選択されていない場合は終了
+  if (!selectedObject) return;
+  // 選択中のライトが何行目にあるか取得
+  const trackIndex = objects.indexOf(selectedObject);
+  if (trackIndex === -1) return;
+  // 行全体の黄色枠を作成
+  const highlight = document.createElement("div");
+  highlight.className = "selectedTrackRow";
+  // 黄色枠の縦位置
+  highlight.style.top =(trackIndex * TRACK_HEIGHT) + "px";
+  // 黄色枠の高さ
+  highlight.style.height = TRACK_HEIGHT + "px";
+  // タイムラインに追加
+  inner.prepend(highlight);
+}
+
+// ② 選択中のライトの行を中央に移動
+function scrollToSelectedTrack() {
+  if (!selectedObject) return;
+  const keyframeArea =
+    document.getElementById("keyframeArea");
+  const trackIndex = objects.indexOf(selectedObject);
+  if (trackIndex === -1) return;
+  // 選択中の行の中央位置
+  const trackCenter =
+    trackIndex * TRACK_HEIGHT + TRACK_HEIGHT / 2;
+  // タイムライン表示領域の中央に合わせる
+  const scrollY =
+    trackCenter - keyframeArea.clientHeight / 2;
+  // スクロール可能な範囲
+  const maxScroll =
+    keyframeArea.scrollHeight - keyframeArea.clientHeight;
+  keyframeArea.scrollTop =
+    Math.max(0, Math.min(scrollY, maxScroll));
+}
+
+// ③ 選択状態をタイムラインに反映
+function syncSelectedTrack(shouldScroll = true) {
+  updateSelectedTrackHighlight();
+  if (shouldScroll && selectedObject) {
+    scrollToSelectedTrack();
+  }
 }
 
 function fixTrackLabelsPosition() {
@@ -1513,9 +2932,14 @@ function updateTimelineHeight() {
     minHeight,
     objects.length * TRACK_HEIGHT
   );
+  // ラベル部分の高さ
   document.getElementById("trackLabels").style.height =
     totalHeight + "px";
+  // キーフレーム部分の高さ
   document.getElementById("keyframeInner").style.height =
+    totalHeight + "px";
+  // 赤い再生位置の線の高さ
+  document.getElementById("playheadLine").style.height =
     totalHeight + "px";
 }
 
@@ -1538,6 +2962,27 @@ function updateRoomSize() {
     return;
   }
   createRoom();
+  updateFurnitureForRoomSize();
+  // テープライトの光の距離を更新
+  objects.forEach(obj => {
+    if (obj.userData.type !== "テープライト") {
+      return;
+    }
+    const lights = obj.userData.realLights;
+    if (!lights) return;
+    lights.forEach(light => {
+      light.distance = getTapeLightDistance();
+    });
+  });
+  // スマートライトの光の距離を更新
+  objects.forEach(obj => {
+    if (obj.userData.type !== "スマートライト") {
+      return;
+    }
+    const light = obj.userData.realLight;
+    if (!light) return;
+    light.distance = getSmartLightDistance();
+  });
 }
 
 function createTrackLine(trackIndex) {
@@ -1620,6 +3065,7 @@ function redrawTimelineTracks() {
   });
   updateTimelineHeight();
   redrawEffectDurationLines();
+  updateSelectedTrackHighlight();
 }
 
 function createWaveformCanvas(trackIndex){
@@ -1770,7 +3216,7 @@ function createCopiedKeyframe() {
 function toggleLight() {
   lightOn = !lightOn;
   light.intensity = lightOn ? 1 : 0;
-  sphere.visible = lightOn;
+  sphere.visible =  false;
 }
 
 function toggleLoop() {
@@ -1812,6 +3258,12 @@ function turnOffAllLights() {
       obj.userData.cap.material.color.set(0x555555);
       obj.userData.beam.visible = false;
     }
+    if (obj.userData.type === "スマートライト") {
+      const surface = obj.userData.lightSurface;
+      surface.material.color.set(0x555555);
+      surface.material.emissive.set(0x000000);
+      obj.userData.glow.visible = false;
+    }
   });
   sendHuePower(false);
   objects.forEach(obj => {
@@ -1839,10 +3291,8 @@ function stopTimeline() {
   // スクロールも左端へ戻す
   document.getElementById("timelineRuler").scrollLeft = 0;
   document.getElementById("keyframeArea").scrollLeft = 0;
-  // 実機Hueを消灯
-  sendHuePower(false);
-  // 実機DMXムービングライトを消灯
-  stopTimelineDMX();
+  // 3Dライトと実機ライトを消灯
+  turnOffAllLights();
   // 連続送信防止リセット
   lastHueSentKeyframe = null;
 }
@@ -1949,12 +3399,14 @@ function addMovingLight(place = "floor", wallSide = null) {
     new THREE.MeshBasicMaterial({
       color: 0xffff00,
       transparent: true,
-      opacity: 0.4
+      opacity: 0.08,
+      depthWrite: false,
+      side: THREE.DoubleSide
     })
   );
   // 実際に周囲を照らすSpotLight
   const realLight = new THREE.SpotLight(
-    0x00ccff,0,30,Math.PI / 8,0.4,1.5
+    0x00ccff,0,45,Math.PI / 4,0.9,2.0
   );
   realLight.position.set(0, 0, 0);
   headGroup.add(realLight);
@@ -2091,21 +3543,32 @@ function updateMovingTiltUI() {
     Math.round(degree);
 }
 
+// テープライトの光が届く距離を計算
+function getTapeLightDistance() {
+  const width = roomWidth * ROOM_SCALE;
+  const depth = roomDepth * ROOM_SCALE;
+  const height = roomHeight * ROOM_SCALE;
+  // 部屋の対角線の長さ
+  const distance = Math.sqrt(width * width +depth * depth +height * height);
+  return distance * 0.5;
+}
+
 // テープライト（長方形）
 function addTapeLight() {
   tapeLightCount++;
+   const tapeLength = 4;
   // テープライト全体
   const tapeGroup = new THREE.Group();
   // 黒い本体
   const body = new THREE.Mesh(
-    new THREE.BoxGeometry(2, 0.2, 0.2),
+    new THREE.BoxGeometry(tapeLength, 0.2, 0.2),
     new THREE.MeshStandardMaterial({color: 0x111111})
   );
   tapeGroup.add(body);
   tapeGroup.userData.body = body;
   // 発光面
   const lightSurface = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 0.18),
+    new THREE.PlaneGeometry(tapeLength,0.18),
     new THREE.MeshBasicMaterial({color: 0x555555,side: THREE.DoubleSide})
   );
   lightSurface.position.z = 0.101;
@@ -2114,42 +3577,94 @@ function addTapeLight() {
   // 光の広がり
   const glow = new THREE.Mesh(
     new THREE.BoxGeometry(
-      2,    // 長さ
+      tapeLength,    // 長さ
       0.05, // 高さ
       0.4   // 光の広がり
     ),
     new THREE.MeshBasicMaterial({
       color: 0xff00ff,
       transparent: true,
-      opacity: 0.25
+      opacity: 0.08,
+      depthWrite: false
     })
   );
   // 下方向へ
-  glow.position.y = -0.12;
+  glow.position.y = 0;
   // 発光面の少し外
-  glow.position.z = 0.12;
+  glow.position.z = 0.15;
   // 最初は非表示
   glow.visible = false;
   tapeGroup.add(glow);
   tapeGroup.add(lightSurface);
-  // 周囲を照らすPointLight
-  const realLight1 = new THREE.PointLight(
-    0xff00ff, 0, 6, 2
-  );
-  realLight1.position.set(-0.7, 0.25, 0.2);
-  realLight1.castShadow = false;
-  tapeGroup.add(realLight1);
-  const realLight2 = new THREE.PointLight(0xff00ff, 0, 6, 2);
-  realLight2.position.set(0.7, 0.25, 0.2);
-  realLight2.castShadow = false;
-  tapeGroup.add(realLight2);
-  // 2つの光源を保存
-  tapeGroup.userData.realLights = [
-    realLight1,
-    realLight2
-  ];
-  // 位置
-  tapeGroup.position.set(Math.random() * 4 - 2,0.5,Math.random() * 4 - 2);
+  // LEDの粒を追加
+  const ledDots = [];
+  // LEDの間隔
+  const ledSpacing = 0.12;
+  // LEDの個数
+  const ledCount = Math.floor(tapeLength / ledSpacing);
+  for (let i = 0; i < ledCount; i++) {
+    const x =-tapeLength / 2 +ledSpacing / 2 +i * ledSpacing;
+    const led = new THREE.Mesh(
+      new THREE.SphereGeometry(0.045, 12, 8),
+      new THREE.MeshBasicMaterial({color: 0x555555})
+    );
+    // 発光面の少し手前
+    led.position.set(x, 0, 0.36);
+    tapeGroup.add(led);
+    ledDots.push(led);
+  }
+  // ON/OFFや色変更用に保存
+  tapeGroup.userData.ledDots = ledDots;
+  // テープライトの照明効果
+  // 横一列にPointLightを配置
+  const realLights = [];
+  // ライトの長さに合わせて光源を配置
+  const lightPositions = [];
+  const pointLightCount = 9;
+  for (let i = 0; i < pointLightCount; i++) {
+    const x =-tapeLength / 2 +(tapeLength / (pointLightCount - 1)) * i;
+    lightPositions.push(x);
+  }
+  lightPositions.forEach(x => {
+    const realLight = new THREE.PointLight(
+      0xff00ff,
+      0,
+      getTapeLightDistance()*1.5,
+      2.0
+    );
+    realLight.position.set(x, 0.15, 0.25);
+    realLight.castShadow = false;
+    tapeGroup.add(realLight);
+    realLights.push(realLight);
+  });
+  // テープライトの床・正面用補助光
+  const tapeSupportLights = [];
+  const supportPositions = [-1.2, 0, 1.2];
+  supportPositions.forEach(x => {
+    const supportLight = new THREE.SpotLight(
+      0xff00ff,
+      0,
+      getTapeLightDistance() * 1.5,
+      Math.PI / 3,
+      0.85,
+      2.0
+    );
+    // テープライト付近に配置
+    supportLight.position.set(x, 0.25, 0.3);
+    // 前方かつ下方向を照らす
+    const target = new THREE.Object3D();
+    target.position.set(x, -1.5, 2.5);
+    tapeGroup.add(target);
+    tapeGroup.add(supportLight);
+    supportLight.target = target;
+    supportLight.castShadow = false;
+    tapeSupportLights.push(supportLight);
+  });
+  // 補助光を保存
+  tapeGroup.userData.supportLights = tapeSupportLights;
+  // 照明効果を保存
+  tapeGroup.userData.realLights = realLights;
+  tapeGroup.position.set(Math.random() * 4 - 2,0.1,Math.random() * 4 - 2);
   // 情報保存
   tapeGroup.userData.type = "テープライト";
   tapeGroup.userData.name =
@@ -2171,12 +3686,206 @@ function addTapeLight() {
   return tapeGroup;
 }
 
+function updateTapeLedDots(obj, isOn, color) {
+  if (!obj || obj.userData.type !== "テープライト") {
+    return;
+  }
+  const dots = obj.userData.ledDots;
+  if (!dots) return;
+  dots.forEach(dot => {
+    dot.material.color.set(isOn ? color : 0x555555);
+  });
+}
+
+function getNextSmartBulbNumber() {
+  let number = 1;
+  while (
+    objects.some(obj =>
+      obj.userData.type === "スマートライト" &&
+      obj.userData.name === "スマートライト" + number
+    )
+  ) {
+    number++;
+  }
+  return number;
+}
+
+// スマートライトの光の距離を計算
+function getSmartLightDistance() {
+  const width = roomWidth * ROOM_SCALE;
+  const depth = roomDepth * ROOM_SCALE;
+  const height = roomHeight * ROOM_SCALE;
+  // 部屋の対角線
+  const distance = Math.sqrt(
+    width * width +depth * depth +height * height
+  );
+  // 部屋の大きさに応じて調整
+  return distance * 1.2;
+}
+
+// スマートライト
+function addSmartBulb() {
+  const smartNumber = getNextSmartBulbNumber();
+  const bulbGroup = new THREE.Group();
+  // ① 金属の口金
+  const socket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.22, 0.35, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x888888,metalness: 0.8,roughness: 0.35
+    })
+  );
+  socket.position.y = 0.175;
+  bulbGroup.add(socket);
+  // ② 白い根元
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.34, 0.22, 0.38, 32),
+    new THREE.MeshStandardMaterial({color: 0xf5f5f5})
+  );
+  neck.position.y = 0.53;
+  bulbGroup.add(neck);
+  // ③ 発光する電球部分
+  const bulbSurface = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 32, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x555555,emissive: 0x000000,emissiveIntensity: 0
+    })
+  );
+  bulbSurface.scale.set(1, 1.15, 1);
+  bulbSurface.position.y = 0.93;
+  bulbGroup.add(bulbSurface);
+  // ④ 発光時のにじみ
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55, 32, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xff00ff,transparent: true,
+      opacity: 0.18,depthWrite: false
+    })
+  );
+  glow.scale.set(1, 1.15, 1);
+  glow.position.y = 0.93;
+  glow.visible = false;
+  bulbGroup.add(glow);
+  // ⑤ 周囲を照らすライト
+  const realLight = new THREE.PointLight(0xff00ff,0,getSmartLightDistance(),2.0);
+  realLight.position.set(0, 0.9, 0);
+  realLight.castShadow = false;
+  bulbGroup.add(realLight);
+  // ⑥ 初期位置
+  bulbGroup.position.set(
+    Math.random() * 4 - 2,0,Math.random() * 4 - 2
+  );
+  // ⑦ 管理情報
+  bulbGroup.userData.type = "スマートライト";
+  bulbGroup.userData.name = "スマートライト" +smartNumber;
+  bulbGroup.userData.smartLightId =smartNumber;
+  bulbGroup.userData.mountType = "floor";
+  bulbGroup.userData.isOn = false;
+  bulbGroup.userData.lightColor = "#ff00ff";
+  bulbGroup.userData.brightness = 50;
+  bulbGroup.userData.body = neck;
+  bulbGroup.userData.lightSurface = bulbSurface;
+  bulbGroup.userData.glow = glow;
+  bulbGroup.userData.realLight = realLight;
+  bulbGroup.scale.set(0.5, 0.5, 0.5);
+  // ⑧ 3D空間に追加
+  scene.add(bulbGroup);
+  objects.push(bulbGroup);
+  // ⑨ タイムラインに追加
+  addTrackLabel(
+    bulbGroup.userData.name,objects.length - 1
+  );
+  redrawTimelineTracks();
+  updateRealLighting(bulbGroup);
+  return bulbGroup;
+}
+
 // マウス操作
 function onMouseDown(event) {
   event.preventDefault();
   mouse.x =(event.offsetX / renderer.domElement.clientWidth) * 2 - 1;
   mouse.y =-(event.offsetY / renderer.domElement.clientHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
+    // =========================
+  // 📦 家具操作モード
+  // =========================
+  if (controlMode === "furniture") {
+
+    isDragging = false;
+    draggingFurniture = null;
+
+    // 左クリックのみ使用
+    if (event.button !== 0) {
+      return;
+    }
+
+    // 椅子・柱との当たり判定
+    const hits = raycaster.intersectObjects(
+      furnitureObjects,
+      true
+    );
+
+    // 家具をクリックしていなければ終了
+    if (hits.length === 0) {
+      return;
+    }
+
+    // クリックした部品
+    let target = hits[0].object;
+
+    // 家具全体のグループまでたどる
+    while (
+      target.parent &&
+      target.parent !== scene
+    ) {
+      target = target.parent;
+    }
+
+    // 家具として登録されているか確認
+    if (!furnitureObjects.includes(target)) {
+      return;
+    }
+
+    // クリック位置の高さに移動用平面を作成
+    furnitureDragPlane.setFromNormalAndCoplanarPoint(
+      new THREE.Vector3(0, 1, 0),
+      hits[0].point
+    );
+
+    const intersection = new THREE.Vector3();
+
+    // マウスと平面の交差位置
+    if (
+      !raycaster.ray.intersectPlane(
+        furnitureDragPlane,
+        intersection
+      )
+    ) {
+      return;
+    }
+
+    // 家具とクリック位置のずれを保存
+    furnitureDragOffset.copy(intersection)
+      .sub(target.position);
+
+    // ドラッグ対象を記録
+    draggingFurniture = target;
+    isDragging = true;
+
+    renderer.domElement.style.cursor = "grabbing";
+
+    return;
+  }
+  // ✋ 画面移動モード
+  if (controlMode === "hand") {
+    isDragging = true;
+    renderer.domElement.style.cursor = "grabbing";
+    return;
+  }
+  // 📷 カメラ操作モード
+  if (controlMode === "camera") {
+    isDragging = true;
+    return;
+  }
   // プレーン選択モード
   if (controlMode === "plane") {
     const hits = raycaster.intersectObjects(wallBlocks, true);
@@ -2225,6 +3934,7 @@ function onMouseDown(event) {
   }
   // 同じオブジェクトなら維持
   if (selectedObject === newSelectedObject) {
+    syncSelectedTrack();
     return;
   }
   // 前回選択解除
@@ -2243,10 +3953,23 @@ function onMouseDown(event) {
   updateSelectedKeyframeUI();
   showObjectUI(selectedObject);
   addOutline(selectedObject);
+  syncSelectedTrack();
 }
 
 function onMouseUp() {
   isDragging = false;
+
+  // 家具のドラッグを終了
+  draggingFurniture = null;
+
+  // 📦・✋ マウスを離したら手の形に戻す
+  if (
+    controlMode === "hand" ||
+    controlMode === "furniture"
+  ) {
+    renderer.domElement.style.cursor = "grab";
+  }
+
   draggingKeyframe = null;
   if (movedKeyframe) {
     justDraggedKeyframe = true;
@@ -2272,10 +3995,8 @@ function onMouseWheel(event) {
   const moveAmount = -event.deltaY * zoomSpeed;
   // カメラを向いている方向に前後移動
   camera.position.addScaledVector(direction, moveAmount);
-  // 距離を保存
-  cameraDistance = camera.position.distanceTo(
-    new THREE.Vector3(0, 0, 0)
-  );
+  // 現在の注視点からの距離を保存
+  cameraDistance = camera.position.distanceTo(cameraTarget);
 }
 
 function onMouseMove(event) {
@@ -2283,56 +4004,160 @@ function onMouseMove(event) {
   if (draggingKeyframe) {
     const keyframeArea = document.getElementById("keyframeArea");
     const keyframeInner = document.getElementById("keyframeInner");
-
     const rect = keyframeInner.getBoundingClientRect();
-
     // マウスの位置をタイムライン内の座標に変換
     let x = event.clientX - rect.left;
-
     // 曲の長さに合わせて移動範囲を制限
     const maxX = timelineDuration * pixelsPerSecond;
     x = Math.max(0, Math.min(x, maxX));
-
     const oldX = parseFloat(draggingKeyframe.style.left);
-
     if (Math.abs(x - oldX) > 3) {
       movedKeyframe = true;
     }
-
     // ●の位置を更新
     draggingKeyframe.style.left = x + "px";
-
     // 秒数を更新
     const time = x / pixelsPerSecond;
     draggingKeyframe.dataset.time = time;
     draggingKeyframe.title = time.toFixed(1) + "s";
-
     // 右UIと演出区間を更新
     updateSelectedKeyframeUI();
     redrawEffectDurationLines();
-
     return;
   }
   // マウスを押していなければ終了
   if (!isDragging) {
     return;
   }
-  // カメラモード
+    // =========================
+  // 📦 家具のドラッグ移動
+  // =========================
+  if (controlMode === "furniture") {
+
+    if (!draggingFurniture) {
+      return;
+    }
+
+    // 3D画面の位置を取得
+    const rect =
+      renderer.domElement.getBoundingClientRect();
+
+    // マウス座標を3D画面基準に変換
+    mouse.x =
+      ((event.clientX - rect.left) / rect.width) * 2 - 1;
+
+    mouse.y =
+      -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(mouse, camera);
+
+    const intersection = new THREE.Vector3();
+
+    // 移動用平面との交差位置
+    if (
+      raycaster.ray.intersectPlane(
+        furnitureDragPlane,
+        intersection
+      )
+    ) {
+
+      // 新しい位置を計算
+      const newPosition = intersection.clone()
+        .sub(furnitureDragOffset);
+
+      // 部屋の半分の大きさ
+      const halfW = roomWidth * ROOM_SCALE / 2;
+      const halfD = roomDepth * ROOM_SCALE / 2;
+
+      // 家具の半分の大きさ
+      const furnitureHalfW =
+        draggingFurniture.userData.halfWidth || 0;
+
+      const furnitureHalfD =
+        draggingFurniture.userData.halfDepth || 0;
+
+      // 壁からはみ出さないように移動範囲を制限
+      const limitX = Math.max(
+        0,
+        halfW - furnitureHalfW
+      );
+
+      const limitZ = Math.max(
+        0,
+        halfD - furnitureHalfD
+      );
+
+      draggingFurniture.position.x =
+        THREE.MathUtils.clamp(
+          newPosition.x,
+          -limitX,
+          limitX
+        );
+
+      draggingFurniture.position.z =
+        THREE.MathUtils.clamp(
+          newPosition.z,
+          -limitZ,
+          limitZ
+        );
+
+      // 床から浮かないようにする
+      draggingFurniture.position.y = 0;
+    }
+
+    return;
+  }
+  // ✋ 画面移動モード
+  if (controlMode === "hand") {
+
+    // 移動速度
+    const panSpeed = 0.015;
+
+    // カメラの右方向
+    const right = new THREE.Vector3(1, 0, 0);
+    right.applyQuaternion(camera.quaternion);
+
+    // カメラの上方向
+    const up = new THREE.Vector3(0, 1, 0);
+    up.applyQuaternion(camera.quaternion);
+
+    // マウスの移動量から移動方向を計算
+    const movement = new THREE.Vector3();
+
+    movement.addScaledVector(
+      right,
+      -event.movementX * panSpeed
+    );
+
+    movement.addScaledVector(
+      up,
+      event.movementY * panSpeed
+    );
+
+    // カメラと注視点を一緒に移動
+    camera.position.add(movement);
+    cameraTarget.add(movement);
+
+    return;
+  }
+    // 📷 カメラモード
   if (controlMode === "camera") {
-    cameraYaw -=event.movementX * 0.005;
-    cameraPitch -=event.movementY * 0.005;
-    const limit =Math.PI / 2 - 0.1;
+    cameraYaw -= event.movementX * 0.005;
+    cameraPitch -= event.movementY * 0.005;
+    const limit = Math.PI / 2 - 0.1;
     cameraPitch = Math.max(
       -limit,
       Math.min(limit, cameraPitch)
     );
     camera.position.x =
-      cameraDistance *Math.cos(cameraPitch) *Math.sin(cameraYaw);
+      cameraTarget.x +cameraDistance *
+      Math.cos(cameraPitch) *Math.sin(cameraYaw);
     camera.position.y =
-      cameraDistance *Math.sin(cameraPitch);
+      cameraTarget.y +cameraDistance *Math.sin(cameraPitch);
     camera.position.z =
-      cameraDistance *Math.cos(cameraPitch) *Math.cos(cameraYaw);
-    camera.lookAt(0, 0, 0);
+      cameraTarget.z +cameraDistance *
+      Math.cos(cameraPitch) *Math.cos(cameraYaw);
+    camera.lookAt(cameraTarget);
     return;
   }
   // プレーン選択モード
@@ -2378,7 +4203,7 @@ function onMouseMove(event) {
         -halfD + 1,Math.min(halfD - 1,point.z)
       );
       selectedObject.position.set(
-        x,0,z
+        x,  selectedObject.userData.type === "テープライト" ? 0.1 : 0,z
       );
     }
     // 天井に設置したライト
@@ -2593,6 +4418,7 @@ function showDefaultUI() {
   document.getElementById("objectUI").style.display = "none";
   // 最初のメニューに戻す
   showMainMenuUI();
+  updateSelectedTrackHighlight();
 }
 
 function backToDefaultUI() {
@@ -2639,6 +4465,11 @@ function showPlateUI() {
   // カメラ・ライト操作ボタンの選択表示を外す
   document.getElementById("cameraModeButton").classList.remove("active");
   document.getElementById("objectModeButton").classList.remove("active");
+  document.getElementById("handModeButton").classList.remove("active");
+  document.getElementById("furnitureModeButton").classList.remove("active");
+  draggingFurniture = null;
+  isDragging = false;
+  renderer.domElement.style.cursor = "default";
   // プレートを表示
   if (wallBlocks.length === 0) {
     showWallBlocks();
@@ -2713,27 +4544,14 @@ function saveProject() {
       brightness: obj.userData.brightness ?? 50
 
     };
-
-
-    // =========================
     // ムービングライトの場合
-    // =========================
-
     if (obj.userData.type === "ムービングライト") {
-
       // 横方向
-      data.headRotation =
-        obj.userData.head.rotation.y;
-
+      data.headRotation =obj.userData.head.rotation.y;
       // 縦方向（TILT）
-      data.tiltRotation =
-        obj.userData.tiltHead.rotation.x;
-
+      data.tiltRotation =obj.userData.tiltHead.rotation.x;
     }
-
-
     return data;
-
   });
   // 保存するデータ
   const saveData = {
@@ -2746,10 +4564,44 @@ function saveProject() {
     // タイムライン
     timeline: {
       duration: timelineDuration,
-      isLoop: isLoop
+      isLoop: isLoop,
+      // キーフレームの情報を保存
+      keyframes: Array.from(
+        document.querySelectorAll("#keyframeInner .keyframe")
+      ).map(keyframe => ({
+        ...keyframe.dataset
+      }))
     },
     // ライト
-    lights: lightsData
+    lights: lightsData,
+
+    // 家具・人物・楽器の情報
+    furniture: furnitureObjects.map(obj => ({
+      // 種類・名前
+      type: obj.userData.type,
+      name: obj.userData.name,
+
+      // 位置
+      position: {
+        x: obj.position.x,
+        y: obj.position.y,
+        z: obj.position.z
+      },
+
+      // 向き
+      rotation: {
+        x: obj.rotation.x,
+        y: obj.rotation.y,
+        z: obj.rotation.z
+      },
+
+      // 大きさ
+      scale: {
+        x: obj.scale.x,
+        y: obj.scale.y,
+        z: obj.scale.z
+      }
+    }))
   };
   // ブラウザに保存
   localStorage.setItem("lightingSimulatorSave",JSON.stringify(saveData));
@@ -2757,72 +4609,207 @@ function saveProject() {
 
 }
 
-// =========================
 // 保存したライトの見た目を復元
-// =========================
-
 function restoreLightAppearance(obj) {
-
   const color = obj.userData.lightColor;
   const isOn = obj.userData.isOn;
-
-
-  // =========================
   // テープライト
-  // =========================
-
   if (obj.userData.type === "テープライト") {
-
     if (isOn) {
-
       // 電源ON
       obj.userData.lightSurface.material.color.set(color);
-
       obj.userData.glow.material.color.set(color);
-
       obj.userData.glow.visible = true;
-
     } else {
-
       // 電源OFF
       obj.userData.lightSurface.material.color.set(0x555555);
-
       obj.userData.glow.visible = false;
-
     }
-
   }
 
-
-  // =========================
   // ムービングライト
-  // =========================
-
   else if (obj.userData.type === "ムービングライト") {
-
     if (isOn) {
-
       // 電源ON
       obj.userData.cap.material.color.set(color);
-
       obj.userData.beam.material.color.set(color);
-
       obj.userData.beam.visible = true;
-
     } else {
-
       // 電源OFF
       obj.userData.cap.material.color.set(0x555555);
-
       obj.userData.beam.visible = false;
-
     }
-
   }
-
   // 照明効果（SpotLight / PointLight）も更新
   updateRealLighting(obj);
 
+}
+
+// 保存したキーフレームを復元
+function restoreTimelineKeyframes(savedKeyframes) {
+  const inner = document.getElementById("keyframeInner");
+  // 既存のキーフレームを削除
+  inner.querySelectorAll(".keyframe").forEach(keyframe => {
+    keyframe.remove();
+  });
+  // 選択状態をリセット
+  selectedKeyframe = null;
+  draggingKeyframe = null;
+  // 保存したキーフレームがない場合
+  if (!Array.isArray(savedKeyframes)) {
+    redrawEffectDurationLines();
+    return;
+  }
+  // 保存したキーフレームを1つずつ復元
+  savedKeyframes.forEach(data => {
+    // 対象ライトを探す
+    const trackIndex = objects.findIndex(obj =>
+      obj.userData.name === data.target
+    );
+    // 対象ライトが存在しない場合
+    if (trackIndex === -1) return;
+    // 開始時間
+    const time = Number(data.time);
+    if (!Number.isFinite(time)) return;
+    // キーフレームを作成
+    const keyframe = document.createElement("div");
+    keyframe.className = "keyframe";
+    // 保存した情報をすべて復元
+    Object.assign(keyframe.dataset, data);
+    // 横位置を復元
+    keyframe.style.left =(time * pixelsPerSecond) + "px";
+    // 縦位置を復元
+    keyframe.style.top =
+      (trackIndex * TRACK_HEIGHT + KEYFRAME_TOP_OFFSET)+ "px";
+    // 色を復元
+    keyframe.style.background =data.color || "orange";
+    // マウスを重ねたときの時間表示
+    keyframe.title = time.toFixed(1) + "s";
+    // 選択・ドラッグ操作を復元
+    keyframe.addEventListener("mousedown", function(event) {
+      draggingKeyframe = keyframe;
+      movedKeyframe = false;
+      // 前回の選択を解除
+      if (selectedKeyframe) {
+        selectedKeyframe.classList.remove("selectedKeyframe");
+      }
+      // 今回のキーフレームを選択
+      selectedKeyframe = keyframe;
+      selectedKeyframe.classList.add("selectedKeyframe");
+      // 対象ライトを選択
+      selectObjectFromKeyframe(keyframe);
+      // UI更新
+      updateSelectedKeyframeUI();
+      event.stopPropagation();
+    });
+    keyframe.addEventListener("click", function(event) {
+      event.stopPropagation();
+    });
+    // タイムラインに追加
+    inner.appendChild(keyframe);
+  });
+  // 点滅区間の線と終了●を復元
+  redrawEffectDurationLines();
+
+}
+
+// =========================
+// 保存した家具・人物・楽器を復元
+// =========================
+function restoreFurniture(savedFurniture) {
+
+  // 保存された家具情報がない場合
+  if (!Array.isArray(savedFurniture)) {
+    return false;
+  }
+
+  // 既存の家具を3D空間から削除
+  furnitureObjects.forEach(obj => {
+    scene.remove(obj);
+  });
+
+  // 家具の管理情報をリセット
+  furnitureObjects.length = 0;
+  draggingFurniture = null;
+
+  // 保存した家具を1つずつ復元
+  savedFurniture.forEach(data => {
+
+    let obj = null;
+
+    // 保存位置をメートル単位に変換
+    const x = (data.position?.x ?? 0) / ROOM_SCALE;
+    const z = (data.position?.z ?? 0) / ROOM_SCALE;
+
+    // 保存した向き
+    const rotationY = data.rotation?.y ?? 0;
+
+    // =========================
+    // 種類に応じてモデルを作成
+    // =========================
+
+    // 椅子
+    if (data.type === "chair") {
+      obj = createChair(x, z, rotationY);
+    }
+
+    // 柱
+    else if (data.type === "pillar") {
+      obj = createPillar(x, z);
+    }
+
+    // グランドピアノ
+    else if (data.type === "grandPiano") {
+      obj = createGrandPiano(x, z, rotationY);
+    }
+
+    // 人物
+    else if (data.type === "person") {
+      obj = createPerson(x, z, rotationY);
+    }
+
+    // 作成できなかった場合
+    if (!obj) return;
+
+    // =========================
+    // 保存した設定を復元
+    // =========================
+
+    // 名前
+    if (data.name !== undefined) {
+      obj.userData.name = data.name;
+    }
+
+    // 位置
+    if (data.position) {
+      obj.position.set(
+        data.position.x,
+        data.position.y,
+        data.position.z
+      );
+    }
+
+    // 向き
+    if (data.rotation) {
+      obj.rotation.set(
+        data.rotation.x,
+        data.rotation.y,
+        data.rotation.z
+      );
+    }
+
+    // 大きさ
+    if (data.scale) {
+      obj.scale.set(
+        data.scale.x,
+        data.scale.y,
+        data.scale.z
+      );
+    }
+
+  });
+
+  return true;
 }
 
 // プロジェクト読み込み
@@ -2869,10 +4856,9 @@ function loadProject() {
     }
   }
   // タイムライン時間を復元
-
   const durationInput =document.getElementById("durationInput");
   if (durationInput) {
-    durationInput.value = Math.ceil(timelineDuration);
+    durationInput.value =timelineDuration;
   }
   const timeSlider =document.getElementById("timeSlider");
   if (timeSlider) {
@@ -2894,12 +4880,23 @@ function loadProject() {
       else if (savedLight.type === "テープライト") {
         obj = addTapeLight();
       }
+      // スマートライトを作成
+      else if (savedLight.type === "スマートライト") {
+        obj = addSmartBulb();
+      }
       // 作成できなかった場合
       if (!obj) {
         return;
       }
       // 名前を復元
       obj.userData.name = savedLight.name;
+      // スマートライトの実機番号を復元
+      if (savedLight.type === "スマートライト") {
+        const match = savedLight.name.match(/\d+$/);
+        if (match) {
+          obj.userData.smartLightId = Number(match[0]);
+        }
+      }
       // 位置を復元
       if (savedLight.position) {
         obj.position.set(
@@ -2907,7 +4904,6 @@ function loadProject() {
         );
       }
       // 本体の回転を復元
-      // =========================
       if (savedLight.rotation) {
         obj.rotation.set(
           savedLight.rotation.x,savedLight.rotation.y,savedLight.rotation.z
@@ -2959,7 +4955,9 @@ function loadProject() {
     // タイムラインのライト名を更新
     redrawTimelineTracks();
   }
-
+   // 保存したキーフレームを復元
+  restoreTimelineKeyframes(saveData.timeline?.keyframes || []);
+  return restoreFurniture(saveData.furniture);
 }
 
 // リセット確認画面を開く
@@ -2987,6 +4985,11 @@ function closePlateUI() {
   controlMode = "object";
   document.getElementById("objectModeButton").classList.add("active");
   document.getElementById("cameraModeButton").classList.remove("active");
+  document.getElementById("handModeButton").classList.remove("active");
+  document.getElementById("furnitureModeButton").classList.remove("active");
+  draggingFurniture = null;
+  isDragging = false;
+  renderer.domElement.style.cursor = "default";
   // 初期メニューへ戻る
   showMainMenuUI();
 }
@@ -3188,6 +5191,10 @@ function updatePositionUI(obj) {
     document.getElementById("colorPicker").value =
       obj.userData.lightColor;
   }
+  else if (obj.userData.type === "スマートライト") {
+    document.getElementById("colorPicker").value =
+      obj.userData.lightColor;
+  }
 }
 
 function deleteSelectedObject() {
@@ -3271,6 +5278,18 @@ function changeLightColor(event) {
       );
     }
   }
+  // スマートライト
+  else if (selectedObject.userData.type === "スマートライト") {
+    const surface = selectedObject.userData.lightSurface;
+    const glow = selectedObject.userData.glow;
+    surface.material.emissive.set(color);
+    glow.material.color.set(color);
+    if (selectedObject.userData.isOn) {
+      surface.material.color.set(color);
+    } else {
+      surface.material.color.set(0x555555);
+    }
+  }
   updateRealLighting(selectedObject);
 }
 
@@ -3322,12 +5341,8 @@ function toggleRealLighting(enabled) {
   updateAllRealLighting();
 }
 
-
-// =========================
 // 全ライトの照明効果を更新
-// =========================
 function updateAllRealLighting() {
-
   objects.forEach(obj => {
     updateRealLighting(obj);
   });
@@ -3351,12 +5366,12 @@ function updateRealLighting(obj) {
     if (light) {
       light.color.set(obj.userData.lightColor);
       // 50%で従来の明るさ3
-      light.intensity =shouldLight ? 3 * brightnessRate : 0;
+      light.intensity =shouldLight ?2.2 * brightnessRate : 0;
     }
     // 光の筒の明るさも変更
     const beam = obj.userData.beam;
     if (beam) {
-      beam.material.opacity =0.4 * (brightness / 50);
+      beam.material.opacity =Math.min(0.16,0.08 * (brightness / 50));
       beam.visible =obj.userData.isOn && brightness > 0;
     }
   }
@@ -3367,14 +5382,49 @@ function updateRealLighting(obj) {
       lights.forEach(light => {
         light.color.set(obj.userData.lightColor);
         // 50%で従来の明るさ1.5
-        light.intensity =shouldLight ? 1.5 * brightnessRate : 0;
+        light.intensity = shouldLight ? 0.15 * brightnessRate : 0;
+      });
+    }
+    // 床・正面用補助光の更新
+    const supportLights = obj.userData.supportLights;
+    if (supportLights) {
+      supportLights.forEach(light => {
+        light.color.set(obj.userData.lightColor);
+        light.intensity = shouldLight
+          ? 2.0 * brightnessRate
+          : 0;
       });
     }
     // 発光部分の透明度も変更
     const glow = obj.userData.glow;
     if (glow) {
-      glow.material.opacity =0.25 * (brightness / 50);
+      glow.material.opacity =Math.min(0.16,0.08 * (brightness / 50));
       glow.visible =obj.userData.isOn && brightness > 0;
+    }
+    updateTapeLedDots(obj,obj.userData.isOn,obj.userData.lightColor);
+  }
+  // スマートライト
+  else if (obj.userData.type === "スマートライト") {
+    const light = obj.userData.realLight;
+    if (light) {
+      light.color.set(obj.userData.lightColor);
+      light.intensity = shouldLight
+        ? 1.0 * brightnessRate
+        : 0;
+    }
+    const surface = obj.userData.lightSurface;
+    if (surface) {
+      surface.material.color.set(
+        obj.userData.isOn  ? obj.userData.lightColor: 0x555555
+      );
+      surface.material.emissive.set(obj.userData.lightColor);
+      surface.material.emissiveIntensity =
+        obj.userData.isOn ? brightnessRate: 0;
+    }
+    const glow = obj.userData.glow;
+    if (glow) {
+      glow.material.color.set(obj.userData.lightColor);
+      glow.visible =obj.userData.isOn && brightnessRate > 0;
     }
   }
 }
@@ -3434,6 +5484,20 @@ function toggleTapeLight() {
       if (lightNumber !== null) {
         sendColorToRealLight(0, 0, 0, 0, 0, lightNumber);
       }
+    }
+  }
+  // スマートライト
+  else if (selectedObject.userData.type === "スマートライト") {
+    const surface = selectedObject.userData.lightSurface;
+    const glow = selectedObject.userData.glow;
+    const color = selectedObject.userData.lightColor;
+    if (newState) {
+      surface.material.color.set(color);
+      surface.material.emissive.set(color);
+      glow.material.color.set(color);
+    } else {
+      surface.material.color.set(0x555555);
+      surface.material.emissive.set(0x000000);
     }
   }
   updateRealLighting(selectedObject);
@@ -3594,6 +5658,8 @@ function updateMovingRotationUI() {
 
 // 向き固定ボタン
 function setTapeDirection(direction) {
+  if (!selectedObject) return;
+  if (selectedObject.userData.type !== "テープライト") return;
   let rotation = 0;
   switch(direction) {
     case "front":
@@ -3609,21 +5675,13 @@ function setTapeDirection(direction) {
       rotation = THREE.MathUtils.degToRad(180);
       break;
   }
-  // キーフレーム編集
-  if (selectedKeyframe) {
-    selectedKeyframe.dataset.rotation =rotation;
-    const degree =THREE.MathUtils.radToDeg(rotation);
-    document.getElementById("rotationSlider").value = degree;
-    document.getElementById("rotationValue").value =Math.round(degree) + "°";
-    return;
-  }
-  // ライト編集
-  if (!selectedObject) return;
-  if (
-    selectedObject.userData.type !==
-    "テープライト"
-  ) return;
+  // 3D画面に即反映
   selectedObject.rotation.y = rotation;
+  // キーフレーム選択中なら保存
+  if (selectedKeyframe) {
+    selectedKeyframe.dataset.rotation = rotation;
+  }
+  // スライダーと角度表示を更新
   updateRotationUI();
 }
 
@@ -3631,7 +5689,7 @@ function setTapeDirection(direction) {
 function updateRotationSlider(value) {
   if (selectedKeyframe) {
     selectedKeyframe.dataset.rotation =THREE.MathUtils.degToRad(value);
-    document.getElementById("rotationValue").value =Math.round(value) + "°";
+    document.getElementById("rotationValue").textContent =Math.round(value) + "°";
     return;
   }
   if (!selectedObject) return;
@@ -3664,6 +5722,7 @@ function selectObjectFromKeyframe(keyframe) {
   showObjectUI(selectedObject);
   // 黄色枠追加
   addOutline(selectedObject);
+  syncSelectedTrack(false);
 }
 
 function applyKeyframeStateToObject(keyframe, obj) {
@@ -3818,14 +5877,17 @@ function addOutline(obj) {
   else if (obj.userData.type === "テープライト") {
     targetMesh = obj.userData.body;
   }
+  // スマートライト
+  else if (obj.userData.type === "スマートライト") {
+    targetMesh = obj.userData.body;
+  }
   // Meshじゃないなら終了
   if (!targetMesh) return;
   const edges = new THREE.EdgesGeometry(
     targetMesh.geometry
   );
   const line = new THREE.LineSegments(
-    edges,
-    new THREE.LineBasicMaterial({color: 0xffff00})
+    edges,new THREE.LineBasicMaterial({color: 0xffff00})
   );
   line.raycast = () => {};
   line.scale.set(1.05, 1.05, 1.05);
@@ -4137,272 +6199,134 @@ function applyKeyframes() {
   // 全キーフレーム取得
   const keyframes =document.querySelectorAll(".keyframe");
   keyframes.forEach(keyframe => {
-
-    // =========================
     // キーフレーム情報
-    // =========================
-
-    const keyTime =
-      Number(keyframe.dataset.time);
-
-    const color =
-      keyframe.dataset.color;
-
-    const isOn =
-      keyframe.dataset.isOn === "true";
-
-    const rotation =
-      Number(keyframe.dataset.rotation);
-
-    const targetName =
-      keyframe.dataset.target;
-
-
-    // =========================
+    const keyTime =Number(keyframe.dataset.time);
+    const color =keyframe.dataset.color;
+    const isOn =keyframe.dataset.isOn === "true";
+    const rotation =Number(keyframe.dataset.rotation);
+    const targetName =keyframe.dataset.target;
     // 点滅情報
-    // =========================
-
-    const blink =
-      keyframe.dataset.blink === "true";
-
+    const blink =keyframe.dataset.blink === "true";
     const blinkSpeed =
-      Number(
-        keyframe.dataset.blinkSpeed || 0.5
-      );
-
+      Number(keyframe.dataset.blinkSpeed || 0.5);
     const blinkDuration =
-      Number(
-        keyframe.dataset.blinkDuration || 3
-      );
-
-
-    // =========================
+      Number(keyframe.dataset.blinkDuration || 3);
     // 対象ライトを探す
-    // =========================
-
     const obj = objects.find(
-      object =>
-        object.userData.name === targetName
+      object =>object.userData.name === targetName
     );
-
     if (!obj) return;
-
-
-    // =====================================
     // ① 点滅ONの場合
-    // =====================================
-
     if (
       blink &&
       isOn &&
       currentTime >= keyTime &&
       currentTime < keyTime + blinkDuration
     ) {
-
       // 点滅開始から何秒経過したか
-      const elapsed =
-        currentTime - keyTime;
-
+      const elapsed =currentTime - keyTime;
       // ONなのかOFFなのか計算
-      const blinkOn =
-        Math.floor(
-          elapsed / blinkSpeed
-        ) % 2 === 0;
-
-
-      // -------------------------
+      const blinkOn =Math.floor(elapsed / blinkSpeed) % 2 === 0;
       // テープライト
-      // -------------------------
-
-      if (
-        obj.userData.type ===
-        "テープライト"
+      if (obj.userData.type ==="テープライト"
       ) {
-
         obj.rotation.y = rotation;
-
         if (blinkOn) {
-
-          obj.userData.lightSurface
-            .material.color.set(color);
-
-          obj.userData.glow
-            .material.color.set(color);
-
-          obj.userData.glow.visible =
-            true;
-
+          obj.userData.lightSurface.material.color.set(color);
+          obj.userData.glow.material.color.set(color);
+          obj.userData.glow.visible =true;
         } else {
-
-          obj.userData.lightSurface
-            .material.color.set(
-              0x555555
-            );
-
-          obj.userData.glow.visible =
-            false;
+          obj.userData.lightSurface.material.color.set(0x555555);
+          obj.userData.glow.visible =false;
         }
       }
-
-
-      // -------------------------
       // ムービングライト
-      // -------------------------
-
-      if (
-        obj.userData.type ===
-        "ムービングライト"
+      if (obj.userData.type ==="ムービングライト"
       ) {
-
-        obj.userData.head.rotation.y =
-          rotation;
-
-        if (
-          keyframe.dataset.tilt !==
-          undefined
+        obj.userData.head.rotation.y =rotation;
+        if (keyframe.dataset.tilt !==undefined
         ) {
-
           obj.userData.tiltHead
-            .rotation.x =
-            Number(
-              keyframe.dataset.tilt
-            );
+            .rotation.x =Number(keyframe.dataset.tilt);
         }
-
-
         if (blinkOn) {
-
-          obj.userData.cap
-            .material.color.set(color);
-
-          obj.userData.beam
-            .material.color.set(color);
-
-          obj.userData.beam.visible =
-            true;
-
+          obj.userData.cap.material.color.set(color);
+          obj.userData.beam.material.color.set(color);
+          obj.userData.beam.visible =true;
         } else {
-
-          obj.userData.cap
-            .material.color.set(
-              0x555555
-            );
-
-          obj.userData.beam.visible =
-            false;
+          obj.userData.cap.material.color.set(0x555555);
+          obj.userData.beam.visible =false;
         }
       }
-
-
+      // スマートライトの点滅
+      if (obj.userData.type === "スマートライト") {
+        obj.userData.isOn = blinkOn;
+        obj.userData.lightColor = color;
+        const surface = obj.userData.lightSurface;
+        if (blinkOn) {
+          surface.material.color.set(color);
+          surface.material.emissive.set(color);
+        } else {
+          surface.material.color.set(0x555555);
+          surface.material.emissive.set(0x000000);
+        }
+        updateRealLighting(obj);
+      }
       // 点滅中は通常キーフレーム処理をしない
       return;
     }
-
-
-    // =====================================
     // ② 通常キーフレーム
-    // =====================================
-
-    if (
-      Math.abs(
-        currentTime - keyTime
-      ) < 0.1
+    if (Math.abs(currentTime - keyTime) < 0.1
     ) {
-
-
-      // -------------------------
       // テープライト
-      // -------------------------
-
-      if (
-        obj.userData.type ===
-        "テープライト"
+      if (obj.userData.type ==="テープライト"
       ) {
-
         obj.rotation.y = rotation;
-
         obj.userData.isOn = isOn;
-
-        obj.userData.lightColor =
-          color;
-
-
+        obj.userData.lightColor =color;
         if (isOn) {
-
-          obj.userData.lightSurface
-            .material.color.set(color);
-
-          obj.userData.glow
-            .material.color.set(color);
-
-          obj.userData.glow.visible =
-            true;
-
+          obj.userData.lightSurface.material.color.set(color);
+          obj.userData.glow.material.color.set(color);
+          obj.userData.glow.visible =true;
         } else {
-
           obj.userData.lightSurface
-            .material.color.set(
-              0x555555
-            );
-
-          obj.userData.glow.visible =
-            false;
+            .material.color.set(0x555555);
+          obj.userData.glow.visible =false;
         }
       }
-
-
-      // -------------------------
       // ムービングライト
-      // -------------------------
-
-      if (
-        obj.userData.type ===
-        "ムービングライト"
+      if (obj.userData.type ==="ムービングライト"
       ) {
-
-        obj.userData.head.rotation.y =
-          rotation;
-
-        if (
-          keyframe.dataset.tilt !==
-          undefined
+        obj.userData.head.rotation.y =rotation;
+        if (keyframe.dataset.tilt !==undefined
         ) {
-
           obj.userData.tiltHead
-            .rotation.x =
-            Number(
-              keyframe.dataset.tilt
-            );
+            .rotation.x =Number(keyframe.dataset.tilt);
         }
-
-
         obj.userData.isOn = isOn;
-
-        obj.userData.lightColor =
-          color;
-
-
+        obj.userData.lightColor =color;
         if (isOn) {
-
-          obj.userData.cap
-            .material.color.set(color);
-
-          obj.userData.beam
-            .material.color.set(color);
-
-          obj.userData.beam.visible =
-            true;
-
+          obj.userData.cap.material.color.set(color);
+          obj.userData.beam.material.color.set(color);
+          obj.userData.beam.visible =true;
         } else {
-
-          obj.userData.cap
-            .material.color.set(
-              0x555555
-            );
-
-          obj.userData.beam.visible =
-            false;
+          obj.userData.cap.material.color.set(0x555555);
+          obj.userData.beam.visible =false;
         }
+      }
+      // スマートライト
+      if (obj.userData.type === "スマートライト") {
+        obj.userData.isOn = isOn;
+        obj.userData.lightColor = color;
+        const surface = obj.userData.lightSurface;
+        if (isOn) {
+          surface.material.color.set(color);
+          surface.material.emissive.set(color);
+        } else {
+          surface.material.color.set(0x555555);
+          surface.material.emissive.set(0x000000);
+        }
+        updateRealLighting(obj);
       }
     }
   });
@@ -4584,6 +6508,10 @@ function resetSelectedObjectToDefaultState() {
 }
 
 </script>
-
+<!-- PDF生成用ライブラリ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- 自由配置型のPDF出力機能 -->
+<script src="pdf-export-index.js"></script>
 </body>
 </html>
